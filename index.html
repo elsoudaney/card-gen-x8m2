@@ -92,6 +92,22 @@ input[type=text],input[type=number]{
 input[type=text]:focus,input[type=number]:focus{outline:none;border-color:var(--gold)}
 input[type=number]{direction:ltr;text-align:center}
 
+/* label row + switch */
+.lblrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px;flex-wrap:wrap}
+.lblrow > label{font-size:13px;color:var(--dim);font-weight:600;margin:0;display:block}
+.switch{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--dim);cursor:pointer;user-select:none;flex:0 0 auto}
+.switch input{
+  appearance:none;-webkit-appearance:none;margin:0;cursor:pointer;
+  width:34px;height:20px;border-radius:999px;background:#0f1620;
+  border:1px solid var(--line);position:relative;transition:background .15s,border-color .15s;
+}
+.switch input::after{
+  content:"";position:absolute;top:2px;inset-inline-start:2px;width:14px;height:14px;
+  border-radius:50%;background:#7f8b9c;transition:transform .15s,background .15s;
+}
+.switch input:checked{background:#1d2530;border-color:var(--gold)}
+.switch input:checked::after{background:var(--gold);transform:translateX(-14px)}
+
 /* type chips */
 .types{display:flex;flex-wrap:wrap;gap:6px}
 .type-chip{
@@ -241,7 +257,13 @@ button.ghost svg{width:17px;height:17px}
         </div>
 
         <div class="field">
-          <label for="name">الاسم بالعربي</label>
+          <div class="lblrow">
+            <label for="name">الاسم بالعربي</label>
+            <label class="switch" for="showName">
+              <input type="checkbox" id="showName">
+              <span>يظهر على الكارت</span>
+            </label>
+          </div>
           <input type="text" id="name" placeholder="اسم الكارت" autocomplete="off" spellcheck="false">
         </div>
 
@@ -291,14 +313,14 @@ button.ghost svg{width:17px;height:17px}
     <ol>
       <li>اختار <b>نوع الكارت</b> — الإطار بيتحدد لوحده وثابت لكل نوع.</li>
       <li>اسحب <b>الصورة</b> في الخانة، وبعد كده حرّكها جوه الإطار بالإصبع أو الماوس، وكبّرها بالشريط.</li>
-      <li>اكتب <b>الاسم بالعربي</b>، و<b>ATK / DEF / النجوم</b> للوحوش (السحر والفخ مالهمش قيم).</li>
+      <li>اكتب <b>الاسم بالعربي</b>، و<b>ATK / DEF / النجوم</b> للوحوش (السحر والفخ مالهمش قيم). الاسم <b>مش بيترسم على الكارت</b> زي كارت الأنمي — لو عايزه يظهر، فعّل <b>يظهر على الكارت</b>.</li>
       <li>اضغط <b>تنزيل PNG</b> — المقاس 1030×1500.</li>
     </ol>
     <h3 style="margin-top:16px">وضع الدفعة</h3>
     <ol>
       <li>نزّل <b>قالب CSV</b> من تحت، أو استخدم ملفك، واملا الأعمدة: <code>name_ar</code> و<code>atk</code> و<code>def</code> و<code>level</code>.</li>
       <li>ارفع ملف CSV مع صور الكروت مرة واحدة (أسماء الصور في عمود <code>image_file</code>). تقدر ترفع مضغوط ZIP فيه الاتنين.</li>
-      <li>الموقع يولّد الصور كلها ويجمّعها في ملف ZIP واحد.</li>
+      <li>الموقع يولّد الصور كلها ويجمّعها في ملف ZIP واحد — ونفس إعداد الاسم (ظاهر / مخفي) بيتطبق على كل الصور.</li>
       <li>قيم عمود <code>frame</code>: <code>normal</code> / <code>effect</code> / <code>spell</code> / <code>trap</code> / <code>fusion</code>.</li>
     </ol>
   </div>
@@ -395,7 +417,7 @@ button.ghost svg{width:17px;height:17px}
     /* الاسم + النجوم جوه نافذة الصورة */
     ctx.save();
     ctx.beginPath(); ctx.rect(art[0], art[1], aw, ah); ctx.clip();
-    var nameBottom = drawName(ctx, art, aw, ah, st.name);
+    var nameBottom = drawName(ctx, art, aw, ah, st.showName ? st.name : '');
     if (isMonster(st.type)) drawStars(ctx, art, aw, ah, st.level, nameBottom);
     ctx.restore();
 
@@ -531,7 +553,7 @@ button.ghost svg{width:17px;height:17px}
   }
 
   /* ---------------- الحالة ---------------- */
-  var st = { type: 'normal', name: '', atk: '', def: '', level: '', img: null, zoom: 1, panx: 0, pany: 0 };
+  var st = { type: 'normal', name: '', showName: false, atk: '', def: '', level: '', img: null, zoom: 1, panx: 0, pany: 0 };
   var cardCanvas = document.getElementById('card');
 
   function redraw() { render(cardCanvas, st, { placeholder: true }); }
@@ -671,6 +693,16 @@ button.ghost svg{width:17px;height:17px}
       redraw();
     });
   });
+
+  /* الاسم مش بيترسم على الكارت افتراضياً — زي كارت الأنمي */
+  var showNameEl = document.getElementById('showName');
+  st.showName = !!(showNameEl && showNameEl.checked);
+  if (showNameEl) {
+    showNameEl.addEventListener('change', function () {
+      st.showName = showNameEl.checked;
+      redraw();
+    });
+  }
 
   /* ---------------- تنزيل PNG ---------------- */
   function fileSafe(s) {
@@ -876,6 +908,7 @@ button.ghost svg{width:17px;height:17px}
         var s2 = {
           type: type,
           name: row.name_ar || row.name || '',
+          showName: st.showName,
           atk: row.atk || '', def: row.def || '', level: row.level || row.stars || '',
           img: img, zoom: 1, panx: 0, pany: 0
         };
