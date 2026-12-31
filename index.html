@@ -55,7 +55,7 @@ header.bar h1{
 
 /* ---------- layout ---------- */
 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:16px;align-items:start}
-.preview{position:sticky;top:12px;min-width:0}
+.preview{min-width:0}
 .controls{min-width:0;display:flex;flex-direction:column;gap:14px}
 .batch{grid-column:1 / -1;min-width:0}
 
@@ -73,6 +73,11 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:16
 canvas#card{
   width:100%;max-width:520px;height:auto;display:block;border-radius:10px;
   touch-action:none;
+}
+/* على الشاشات الكبيرة: الكارت ياخد ارتفاع محدود على قد المساحة المتاحة
+   (نسبة 1030/1500 = 0.68667) عشان الصفحة متطولش والكارت يبان كامل */
+@media (min-width:901px){
+  canvas#card{max-width:min(520px, calc((100vh - 180px) * 0.68667))}
 }
 .preview-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 
@@ -210,6 +215,7 @@ button.ghost svg{width:17px;height:17px}
 }
 .helpbox .close{position:absolute;top:10px;left:10px}
 .hidden{display:none!important}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
