@@ -514,21 +514,6 @@ button.ghost svg{width:17px;height:17px}
 
   /* ---------------- تأثيرات خلفية الإطار ---------------- */
   var FRAME_TINT = { normal: '214,176,58', effect: '224,168,62', spell: '72,198,92', trap: '228,110,176', fusion: '160,105,215' };
-  var fxPat = null;
-  function fxPattern(ctx) {
-    if (fxPat) return fxPat;
-    var c = document.createElement('canvas'); c.width = 96; c.height = 96;
-    var x = c.getContext('2d'), id = x.createImageData(96, 96), s = 12345;
-    for (var i = 0; i < id.data.length; i += 4) {
-      s = (s * 1103515245 + 12345) & 0x7fffffff;
-      var v = (s >> 16) & 255;
-      id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255;
-    }
-    x.putImageData(id, 0, 0);
-    fxPat = ctx.createPattern(c, 'repeat');
-    return fxPat;
-  }
-
   function drawFrameFX(ctx, type, art, aw, ah) {
     var tint = FRAME_TINT[type] || FRAME_TINT.normal;
     ctx.save();
@@ -563,11 +548,19 @@ button.ghost svg{width:17px;height:17px}
     g4.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g4; ctx.fillRect(0, 0, W, H);
 
-    /* خامّة ناعمة جداً */
-    ctx.globalAlpha = .05;
-    ctx.fillStyle = fxPattern(ctx);
-    ctx.fillRect(0, 0, W, H);
-    ctx.globalAlpha = 1;
+    /* خامّة ناعمة: بقع ضوء وظل كبيرة (بتضغط كويس في PNG) */
+    var blobs = [
+      [.20, .10, .62, '255,255,255', .07],
+      [.80, .28, .50, '255,255,255', .05],
+      [.36, .74, .66, '0,0,0', .07],
+      [.90, .88, .46, '255,255,255', .04]
+    ];
+    blobs.forEach(function (b) {
+      var bg = ctx.createRadialGradient(W * b[0], H * b[1], 0, W * b[0], H * b[1], H * b[2]);
+      bg.addColorStop(0, 'rgba(' + b[3] + ',' + b[4] + ')');
+      bg.addColorStop(1, 'rgba(' + b[3] + ',0)');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    });
     ctx.restore();
 
     /* حد فاتح رفيع حوالين نافذة الصورة (برّه) */
