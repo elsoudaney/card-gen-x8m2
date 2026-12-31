@@ -471,8 +471,8 @@ button.ghost svg{width:17px;height:17px}
 
     /* ATK / DEF */
     if (isMonster(st.type) && m.boxes.length) {
-      drawNumber(ctx, m.boxes[0], st.atk);
-      drawNumber(ctx, m.boxes[1], st.def);
+      drawNumber(ctx, m.boxes[0], st.atk, 'atk');
+      drawNumber(ctx, m.boxes[1], st.def, 'def');
     }
 
     /* أيقونة السحر / الفخ + أيقونة الخاصية: متمركزين على مركز خانة النص نفسها */
@@ -673,11 +673,11 @@ button.ghost svg{width:17px;height:17px}
     roundedStarPath(o, ccx, ccy, rr, rr * 0.42);
     /* تدرّج من فوق الشمال لتحت اليمين زي الأصل */
     var g = o.createRadialGradient(ccx - rr * 0.20, ccy - rr * 0.26, rr * 0.04, ccx + rr * 0.04, ccy + rr * 0.10, rr * 1.05);
-    g.addColorStop(0, '#fff1c4');
-    g.addColorStop(0.30, '#f7bf58');
-    g.addColorStop(0.62, '#e08c28');
-    g.addColorStop(0.85, '#b2621a');
-    g.addColorStop(1, '#7f440a');
+    g.addColorStop(0, '#fffbe8');
+    g.addColorStop(0.30, '#ffe08c');
+    g.addColorStop(0.62, '#f5b046');
+    g.addColorStop(0.85, '#cc7c22');
+    g.addColorStop(1, '#96560f');
     o.fillStyle = g;
     o.fill();
     /* حرف غامق ناعم حوالين الشكل زي الأصل */
@@ -749,7 +749,7 @@ button.ghost svg{width:17px;height:17px}
     var n = parseInt(level, 10);
     if (!n || n < 1) return;
     n = Math.min(99, n);
-    var R = GEOM.attr.fd * W / 2;                 /* نفس قطر دايرة السمة بالظبط */
+    var R = GEOM.attr.fd * W / 2 * 0.90;          /* نفس قطر دايرة السمة × 0.90 (10% أصغر) */
     var cy = H * 0.8033;                          /* نفس خط أيقونة السمة */
     var iconLeft = (GEOM.attr.fx - GEOM.attr.fd / 2) * W;
     var raceRight = (GEOM.race.fx + GEOM.race.fd / 2) * W;
@@ -891,12 +891,17 @@ button.ghost svg{width:17px;height:17px}
     ctx.stroke();
   }
 
-  function drawNumber(ctx, box, val) {
+  function drawNumber(ctx, box, val, sym) {
     if (val === '' || val === null || typeof val === 'undefined') return;
     var txt = String(val).trim();
     if (!txt) return;
     var bw = box[2] - box[0], bh = box[3] - box[1];
-    var maxW = bw * 0.80;                  /* هامش من كل ناحية */
+    var pad = bw * 0.05;
+    var slot = sym ? bh * 0.34 : 0;        /* مكان علامة السيف/الدرع */
+    var gap = sym ? bw * 0.02 : 0;
+    var d0 = box[0] + pad + (sym === 'atk' ? slot + gap : 0);
+    var d1 = box[2] - pad - (sym === 'def' ? slot + gap : 0);
+    var maxW = (d1 - d0) * 0.98;           /* هامش من كل ناحية */
     var maxH = bh * 0.56;
     var space = 0;
     function metrics(sz, sp) {
@@ -918,7 +923,7 @@ button.ghost svg{width:17px;height:17px}
       space = size * 0.05;
       m = metrics(size, space);
     }
-    var cx = (box[0] + box[2]) / 2;
+    var cx = (d0 + d1) / 2;
     var cy = (box[1] + box[3]) / 2;
     var base = cy + m.asc / 2;             /* توسيط الرقم رأسياً جوه الخانة */
     ctx.textAlign = 'left';
@@ -933,6 +938,98 @@ button.ghost svg{width:17px;height:17px}
       ctx.fillText(txt[j], x, base);
       x += ctx.measureText(txt[j]).width + space;
     }
+    ctx.restore();
+
+    /* علامة السيف (ATK) أو الدرع (DEF) جوه الخانة */
+    if (sym) {
+      var symH = m.asc * 1.05;
+      var symCx = (sym === 'atk') ? box[0] + pad + slot / 2 : box[2] - pad - slot / 2;
+      if (sym === 'atk') drawSword(ctx, symCx, cy, symH);
+      else drawShield(ctx, symCx, cy, symH);
+    }
+  }
+
+  function drawSword(ctx, cx, cy, h) {
+    var w = h * 0.50;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.shadowColor = 'rgba(40,20,0,.45)';
+    ctx.shadowBlur = h * 0.07;
+    ctx.shadowOffsetY = h * 0.03;
+    var top = -h * 0.50, bot = h * 0.10, bw = w * 0.34;
+    var g = ctx.createLinearGradient(-bw, 0, bw, 0);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(.35, '#e9eff5'); g.addColorStop(.58, '#aeb9c5');
+    g.addColorStop(.82, '#7d8996'); g.addColorStop(1, '#4e5967');
+    ctx.beginPath();
+    ctx.moveTo(0, top);
+    ctx.lineTo(bw * 0.66, top + h * 0.11);
+    ctx.lineTo(bw * 0.66, bot);
+    ctx.lineTo(-bw * 0.66, bot);
+    ctx.lineTo(-bw * 0.66, top + h * 0.11);
+    ctx.closePath();
+    ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = Math.max(1, h * 0.025); ctx.strokeStyle = 'rgba(38,44,52,.85)'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, top + h * 0.06); ctx.lineTo(0, bot - h * 0.01);
+    ctx.lineWidth = Math.max(1, h * 0.022); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.stroke();
+    /* الواقي الذهبي */
+    var gg = ctx.createLinearGradient(0, bot - h * 0.03, 0, bot + h * 0.06);
+    gg.addColorStop(0, '#ffeaa8'); gg.addColorStop(.45, '#d9a437'); gg.addColorStop(1, '#8a5a12');
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.55, bot + h * 0.045);
+    ctx.quadraticCurveTo(0, bot - h * 0.03, w * 0.55, bot + h * 0.045);
+    ctx.quadraticCurveTo(0, bot + h * 0.085, -w * 0.55, bot + h * 0.045);
+    ctx.closePath();
+    ctx.fillStyle = gg; ctx.fill();
+    ctx.lineWidth = Math.max(1, h * 0.02); ctx.strokeStyle = 'rgba(74,44,4,.9)'; ctx.stroke();
+    /* المقبض */
+    var hy = bot + h * 0.065;
+    var hg = ctx.createLinearGradient(-w * 0.10, 0, w * 0.10, 0);
+    hg.addColorStop(0, '#5a3a1c'); hg.addColorStop(.5, '#2b1a0a'); hg.addColorStop(1, '#4a2e15');
+    ctx.beginPath(); ctx.rect(-w * 0.10, hy, w * 0.20, h * 0.13); ctx.fillStyle = hg; ctx.fill();
+    var pg = ctx.createRadialGradient(-h * 0.02, hy + h * 0.155, 0, 0, hy + h * 0.165, h * 0.07);
+    pg.addColorStop(0, '#ffeaa8'); pg.addColorStop(1, '#8a5a12');
+    ctx.beginPath(); ctx.arc(0, hy + h * 0.165, h * 0.055, 0, Math.PI * 2); ctx.fillStyle = pg; ctx.fill();
+    ctx.lineWidth = Math.max(1, h * 0.018); ctx.strokeStyle = 'rgba(74,44,4,.9)'; ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawShield(ctx, cx, cy, h) {
+    var w = h * 0.64;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.shadowColor = 'rgba(40,20,0,.45)';
+    ctx.shadowBlur = h * 0.07;
+    ctx.shadowOffsetY = h * 0.03;
+    function shape(inset) {
+      var hw = w / 2 - inset, ht = -h * 0.46 + inset, hb = h * 0.46 - inset;
+      ctx.beginPath();
+      ctx.moveTo(-hw, ht);
+      ctx.lineTo(hw, ht);
+      ctx.lineTo(hw, ht + h * 0.30);
+      ctx.quadraticCurveTo(hw * 0.90, hb - h * 0.05, 0, hb);
+      ctx.quadraticCurveTo(-hw * 0.90, hb - h * 0.05, -hw, ht + h * 0.30);
+      ctx.closePath();
+    }
+    shape(0);
+    var gg = ctx.createLinearGradient(0, -h * 0.46, 0, h * 0.46);
+    gg.addColorStop(0, '#ffeaa8'); gg.addColorStop(.5, '#d9a437'); gg.addColorStop(1, '#7f4f0d');
+    ctx.fillStyle = gg; ctx.fill();
+    ctx.lineWidth = Math.max(1, h * 0.025); ctx.strokeStyle = 'rgba(74,44,4,.9)'; ctx.stroke();
+    shape(h * 0.085);
+    var sg = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
+    sg.addColorStop(0, '#f4f8fc'); sg.addColorStop(.35, '#c9d4df'); sg.addColorStop(.62, '#8f9caa'); sg.addColorStop(1, '#55606d');
+    ctx.fillStyle = sg; ctx.fill();
+    /* لمعة فولاذية ناعمة */
+    ctx.save();
+    shape(h * 0.085); ctx.clip();
+    var lg = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
+    lg.addColorStop(0, 'rgba(255,255,255,.55)');
+    lg.addColorStop(.28, 'rgba(255,255,255,.12)');
+    lg.addColorStop(.55, 'rgba(255,255,255,0)');
+    lg.addColorStop(.85, 'rgba(0,0,0,.10)');
+    lg.addColorStop(1, 'rgba(0,0,0,.22)');
+    ctx.fillStyle = lg; ctx.fillRect(-w / 2, -h / 2, w, h);
+    ctx.restore();
     ctx.restore();
   }
 
