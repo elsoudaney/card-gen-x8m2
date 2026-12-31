@@ -676,7 +676,7 @@ button.ghost svg{width:17px;height:17px}
     var n = parseInt(level, 10);
     if (!n || n < 1) return;
     n = Math.min(99, n);
-    var R = W * 0.060;                            /* نصف قطر القاعدة */
+    var R = GEOM.attr.fd * W / 2;                 /* نفس قطر دايرة السمة بالظبط */
     var cy = H * 0.8033;                          /* نفس خط أيقونة السمة */
     var iconLeft = (GEOM.attr.fx - GEOM.attr.fd / 2) * W;
     var rightEdge = iconLeft - W * 0.018;
@@ -685,12 +685,12 @@ button.ghost svg{width:17px;height:17px}
     /* ظل تلامس تحت النجمة عشان تبان راكبة على القبة */
     ctx.save();
     ctx.beginPath();
-    ctx.ellipse(cx + R * 0.05, cy + R * 0.40, R * 0.44, R * 0.14, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + R * 0.04, cy + R * 0.46, R * 0.40, R * 0.12, 0, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(26,13,0,.50)';
     ctx.filter = 'blur(' + Math.max(1, R * 0.11).toFixed(2) + 'px)';
     ctx.fill();
     ctx.restore();
-    drawStarAnime(ctx, cx, cy - R * 0.03, R * 0.74);
+    drawStarAnime(ctx, cx, cy - R * 0.02, R * 0.90);   /* النجمة تملأ الدايرة */
 
     /* ×N على شمال القاعدة */
     var fs = Math.round(W * 0.062);
