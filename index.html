@@ -448,9 +448,11 @@ button.ghost svg{width:17px;height:17px}
     /* الاسم + النجوم جوه نافذة الصورة */
     ctx.save();
     ctx.beginPath(); ctx.rect(art[0], art[1], aw, ah); ctx.clip();
-    var nameBottom = drawName(ctx, art, aw, ah, st.showName ? st.name : '');
-    if (isMonster(st.type)) drawStars(ctx, art, aw, ah, st.level, nameBottom);
+    drawName(ctx, art, aw, ah, st.showName ? st.name : '');
     ctx.restore();
+
+    /* النجوم في الشريط الأصفر (بره نافذة الصورة) */
+    if (isMonster(st.type)) drawStars(ctx, art, aw, ah, st.level);
 
     /* ATK / DEF */
     if (isMonster(st.type) && m.boxes.length) {
@@ -537,24 +539,43 @@ button.ghost svg{width:17px;height:17px}
     ctx.closePath();
   }
 
+  /* النجوم: نجمة واحدة + ×N في الشريط الأصفر، زي تصميم 4Kids */
   function drawStars(ctx, art, aw, ah, level, fromY) {
     var n = parseInt(level, 10);
     if (!n || n < 1) return;
-    n = Math.min(12, n);
-    var r = Math.round(ah * 0.0205);
-    var gap = r * 2.3;
-    var y = (fromY || art[1] + ah * 0.11) + r * 1.25;
-    var x0 = art[2] - aw * 0.05 - r;
-    for (var i = 0; i < n; i++) {
-      var cx = x0 - i * gap;
-      starPath(ctx, cx, y, r);
-      var g = ctx.createLinearGradient(cx, y - r, cx, y + r);
-      g.addColorStop(0, '#ffeeb4'); g.addColorStop(1, '#dd9014');
-      ctx.fillStyle = g; ctx.fill();
-      ctx.lineWidth = Math.max(2, r * 0.14);
-      ctx.strokeStyle = 'rgba(46,24,0,.9)';
-      ctx.stroke();
-    }
+    n = Math.min(99, n);
+    var d = W * 0.062;                 /* قطر النجمة من عرض الكارت */
+    var cy = H * 0.8033;               /* نفس ارتفاع أيقونة السمة */
+    var cx = W * 0.188 + d / 2;        /* بداية النجوم عند 18.8% من العرض */
+    var r = d / 2;
+    starPath(ctx, cx, cy, r);
+    var g = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
+    g.addColorStop(0, '#ffe9a8'); g.addColorStop(1, '#dd8d12');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = Math.max(2, r * 0.15);
+    ctx.strokeStyle = 'rgba(46,24,0,.9)';
+    ctx.stroke();
+
+    /* ×N */
+    var fs = Math.round(W * 0.058);
+    var col = '#3b2405';
+    var ink = Math.max(2, W * 0.0092);
+    var hh = fs * 0.16;               /* نص عرض علامة الضرب */
+    var gx = cx + r + d * 0.26;        /* مسافة النجمة عن العلامة */
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineWidth = ink;
+    ctx.strokeStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(gx, cy - hh); ctx.lineTo(gx + hh * 2, cy + hh);
+    ctx.moveTo(gx + hh * 2, cy - hh); ctx.lineTo(gx, cy + hh);
+    ctx.stroke();
+    ctx.font = '700 ' + fs + 'px DigitFont, serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = col;
+    ctx.fillText(String(n), gx + hh * 2 + fs * 0.20, cy + fs * 0.02);
+    ctx.restore();
   }
 
   function drawNumber(ctx, box, val) {
@@ -1055,7 +1076,7 @@ button.ghost svg{width:17px;height:17px}
   var subtypeLbl = document.getElementById('subtypeLbl');
   function buildSubtype() {
     var opts = isMonster(st.type) ? ATTR_OPTS : (st.type === 'trap' ? TRAP_OPTS : SPELL_OPTS);
-    subtypeLbl.textContent = isMonster(st.type) ? 'الخاصية' : (st.type === 'trap' ? 'نوع الفخ' : 'نوع السحر');
+    subtypeLbl.textContent = isMonster(st.type) ? 'السمة' : (st.type === 'trap' ? 'نوع الفخ' : 'نوع السحر');
     var cur = isMonster(st.type) ? st.attr : st.prop;
     subtypeEl.innerHTML = '';
     opts.forEach(function (o) {
