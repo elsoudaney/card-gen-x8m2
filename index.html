@@ -539,42 +539,78 @@ button.ghost svg{width:17px;height:17px}
     ctx.closePath();
   }
 
-  /* النجوم: نجمة واحدة + ×N في الشريط الأصفر، زي تصميم 4Kids */
+  /* نجمة بارزة 3D زي الأصل الإنجليزي */
+  function drawStar3D(ctx, cx, cy, r) {
+    /* ظل ناعم تحت النجمة */
+    ctx.save();
+    ctx.shadowColor = 'rgba(52,26,0,.55)';
+    ctx.shadowBlur = r * 0.30;
+    ctx.shadowOffsetY = r * 0.16;
+    var g = ctx.createLinearGradient(cx - r * 0.4, cy - r, cx + r * 0.3, cy + r);
+    g.addColorStop(0, '#fff4c4');
+    g.addColorStop(0.42, '#f3b93c');
+    g.addColorStop(1, '#9d5d06');
+    starPath(ctx, cx, cy, r);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.restore();
+    /* حد غامق */
+    starPath(ctx, cx, cy, r);
+    ctx.lineWidth = Math.max(2, r * 0.17);
+    ctx.strokeStyle = '#5c3402';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    /* وش النجمة الداخلي: إضاءة من فوق */
+    starPath(ctx, cx - r * 0.05, cy - r * 0.07, r * 0.66);
+    var g2 = ctx.createLinearGradient(cx, cy - r * 0.75, cx, cy + r * 0.35);
+    g2.addColorStop(0, '#fffdf0');
+    g2.addColorStop(0.55, '#ffe08a');
+    g2.addColorStop(1, 'rgba(255,206,90,0)');
+    ctx.fillStyle = g2;
+    ctx.fill();
+    /* خط بيفل داخلي يعطي إحساس البروز */
+    starPath(ctx, cx - r * 0.05, cy - r * 0.07, r * 0.66);
+    ctx.lineWidth = Math.max(1.5, r * 0.10);
+    ctx.strokeStyle = 'rgba(94,52,2,.42)';
+    ctx.stroke();
+    /* لمعة صغيرة */
+    ctx.beginPath();
+    ctx.ellipse(cx - r * 0.28, cy - r * 0.34, r * 0.16, r * 0.10, -0.5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.fill();
+  }
+
+  /* النجوم: نجمة بارزة + ×N، بتبدأ من اليمين جنب أيقونة السمة وتمتد لليسار */
   function drawStars(ctx, art, aw, ah, level, fromY) {
     var n = parseInt(level, 10);
     if (!n || n < 1) return;
     n = Math.min(99, n);
-    var d = W * 0.062;                 /* قطر النجمة من عرض الكارت */
-    var cy = H * 0.8033;               /* نفس ارتفاع أيقونة السمة */
-    var cx = W * 0.188 + d / 2;        /* بداية النجوم عند 18.8% من العرض */
-    var r = d / 2;
-    starPath(ctx, cx, cy, r);
-    var g = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
-    g.addColorStop(0, '#ffe9a8'); g.addColorStop(1, '#dd8d12');
-    ctx.fillStyle = g; ctx.fill();
-    ctx.lineWidth = Math.max(2, r * 0.15);
-    ctx.strokeStyle = 'rgba(46,24,0,.9)';
-    ctx.stroke();
+    var d = W * 0.094;                            /* قطر النجمة */
+    var cy = H * 0.8033;                          /* نفس خط أيقونة السمة */
+    var iconLeft = (GEOM.attr.fx - GEOM.attr.fd / 2) * W;
+    var rightEdge = iconLeft - W * 0.020;         /* بعد أيقونة السمة مباشرة */
+    var cx = rightEdge - d / 2;
+    drawStar3D(ctx, cx, cy, d / 2);
 
-    /* ×N */
-    var fs = Math.round(W * 0.058);
+    /* ×N على شمال النجمة (اتجاه القراءة العربي) */
+    var fs = Math.round(W * 0.062);
     var col = '#3b2405';
-    var ink = Math.max(2, W * 0.0092);
-    var hh = fs * 0.16;               /* نص عرض علامة الضرب */
-    var gx = cx + r + d * 0.26;        /* مسافة النجمة عن العلامة */
+    var ink = Math.max(2, W * 0.0098);
+    var hh = fs * 0.16;
+    var gx = cx - d / 2 - d * 0.24;               /* حد علامة الضرب اليمين */
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineWidth = ink;
     ctx.strokeStyle = col;
     ctx.beginPath();
-    ctx.moveTo(gx, cy - hh); ctx.lineTo(gx + hh * 2, cy + hh);
-    ctx.moveTo(gx + hh * 2, cy - hh); ctx.lineTo(gx, cy + hh);
+    ctx.moveTo(gx - hh * 2, cy - hh); ctx.lineTo(gx, cy + hh);
+    ctx.moveTo(gx, cy - hh); ctx.lineTo(gx - hh * 2, cy + hh);
     ctx.stroke();
     ctx.font = '700 ' + fs + 'px DigitFont, serif';
-    ctx.textAlign = 'left';
+    ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = col;
-    ctx.fillText(String(n), gx + hh * 2 + fs * 0.20, cy + fs * 0.02);
+    ctx.fillText(String(n), gx - hh * 2 - fs * 0.16, cy + fs * 0.02);
     ctx.restore();
   }
 
