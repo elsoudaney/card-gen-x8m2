@@ -626,7 +626,7 @@ button.ghost svg{width:17px;height:17px}
     o.fill();
     /* حواف ناعمة */
     ctx.save();
-    ctx.filter = 'blur(' + Math.max(0.6, r * 0.022).toFixed(2) + 'px)';
+    ctx.filter = 'blur(' + Math.max(0.4, r * 0.010).toFixed(2) + 'px)';
     ctx.drawImage(oc, cx - size / (2 * S), cy - size / (2 * S), size / S, size / S);
     ctx.restore();
   }
@@ -682,6 +682,14 @@ button.ghost svg{width:17px;height:17px}
     var rightEdge = iconLeft - W * 0.018;
     var cx = rightEdge - R;
     drawDome(ctx, cx, cy, R);
+    /* ظل تلامس تحت النجمة عشان تبان راكبة على القبة */
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx + R * 0.05, cy + R * 0.40, R * 0.44, R * 0.14, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(26,13,0,.50)';
+    ctx.filter = 'blur(' + Math.max(1, R * 0.11).toFixed(2) + 'px)';
+    ctx.fill();
+    ctx.restore();
     drawStarAnime(ctx, cx, cy - R * 0.03, R * 0.74);
 
     /* ×N على شمال القاعدة */
