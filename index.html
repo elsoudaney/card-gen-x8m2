@@ -752,8 +752,20 @@ button.ghost svg{width:17px;height:17px}
     var R = GEOM.attr.fd * W / 2;                 /* نفس قطر دايرة السمة بالظبط */
     var cy = H * 0.8033;                          /* نفس خط أيقونة السمة */
     var iconLeft = (GEOM.attr.fx - GEOM.attr.fd / 2) * W;
-    var rightEdge = iconLeft - W * 0.018;
-    var cx = rightEdge - R;
+    var raceRight = (GEOM.race.fx + GEOM.race.fd / 2) * W;
+    /* عرض مجموعة النجوم (القبة + ×N) عشان تتوسّط في الصف */
+    var fsM = Math.round(W * 0.062);
+    var hhM = fsM * 0.16;
+    ctx.save();
+    ctx.font = '700 ' + fsM + 'px DigitFont, serif';
+    var numW = ctx.measureText(String(n)).width;
+    ctx.restore();
+    var groupLeft = R + R * 0.34 + hhM * 2 + fsM * 0.16 + numW;
+    var cx = W / 2 - R / 2 + groupLeft / 2;
+    /* مايقربش من أيقونتي السمة والنوع لو الصف ضاق */
+    var margin = W * 0.02;
+    if (cx - groupLeft < raceRight + margin) cx = raceRight + margin + groupLeft;
+    if (cx + R > iconLeft - margin) cx = iconLeft - margin - R;
     drawDome(ctx, cx, cy, R);
     /* ظل تلامس تحت النجمة عشان تبان راكبة على القبة */
     ctx.save();
