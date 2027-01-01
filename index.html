@@ -613,6 +613,7 @@ button.ghost svg{width:17px;height:17px}
     top: 1000,            /* أول الشريط السفلي */
     size: 34,             /* 40% أصغر من 55px */
     iconD: 66,     /* أكبر 50% */
+    rowIcon: 72,   /* مقاس أيقونات سطر النوع (سمة/نوع/نوع إضافي) */
     box: [62, 1108, 966, 1424],         /* خانة النص للسحر/الفخ (شاملة الحد) */
     mbox: [62, 1105, 966, 1330],        /* خانة النص للوحوش: تملأ الفراغ لحد صف القوى */
     cap: 26
@@ -833,22 +834,24 @@ button.ghost svg{width:17px;height:17px}
     var cy = (995 + ref[1]) / 2 + 14;  /* نزلة أكتر عن إطار الصورة */
     var edgeX = ref[2] - 10;
     if (mon) {
-      /* سطر النوع: دايرة السمة (DARK/…) على أقصى الشمال، ونوع الوحش على أقصى
-         اليمين، والنوع الإضافي (Tuner/Spirit/…) جنب نوع الوحش على شماله،
-         والنجوم في النص بينهم — كلهم بنفس الحجم ونفس الارتفاع */
+      /* سطر النوع: نوع الوحش (Fiend/…) على أقصى الشمال والنوع الإضافي
+         (Tuner/Spirit/…) جنبه على يمينه، ودايرة السمة (DARK/…) على أقصى
+         اليمين، والنجوم في النص بينهم — كلهم بنفس الحجم ونفس الارتفاع */
+      d = TL.rowIcon;                          /* أيقونات السطر كلها 64 */
       var gp = d * 0.22;
       var hasEx = !!(st.extra && EXTRA_STYLE[st.extra]);
-      var attrX = ref[0] + 12;                 /* أول الشريط على الشمال */
-      var ai = st.attr ? subImgs[st.attr] : null;
-      if (ai && ai.complete && ai.naturalWidth) {
-        ctx.drawImage(ai, attrX, cy - d / 2, d, d);
-      }
-      var raceX = typeLineRightEdge() - d;     /* آخر الشريط على اليمين */
+      var raceX = ref[0] + 12;                 /* أول الشريط على الشمال */
       var ri = raceImgs[st.race];
       if (ri && ri.complete && ri.naturalWidth) {
         ctx.drawImage(ri, raceX, cy - d / 2, d, d);
       }
-      if (hasEx) drawExtraIcon(ctx, raceX - gp - d, cy, d, st.extra);
+      /* النوع الإضافي جنب نوع الوحش على يمينه (نفس اتجاهه) */
+      if (hasEx) drawExtraIcon(ctx, raceX + d + gp, cy, d, st.extra);
+      var attrX = typeLineRightEdge() - d;     /* آخر الشريط على اليمين */
+      var ai = st.attr ? subImgs[st.attr] : null;
+      if (ai && ai.complete && ai.naturalWidth) {
+        ctx.drawImage(ai, attrX, cy - d / 2, d, d);
+      }
     } else {
       var ii = iconImgs[st.type];
       if (ii && ii.complete && ii.naturalWidth) {
@@ -1078,12 +1081,11 @@ button.ghost svg{width:17px;height:17px}
     n = Math.min(12, n);
     var ref = TL.mbox;
     var cy = (995 + ref[1]) / 2 + 14;  /* نزلة أكتر عن إطار الصورة */
-    var s = 64, gap = s * 0.14, step = s + gap;   /* مقاس النجمة على الكارت */
-    var d = TL.iconD;
-    var leftLimit = ref[0] + 12 + d + 22;        /* بعد دايرة السمة */
-    var groupLeft = typeLineRightEdge() - d;      /* بداية أيقونة نوع الوحش */
-    if (st && st.extra && EXTRA_STYLE[st.extra]) groupLeft -= (d + d * 0.22);
-    var rightLimit = groupLeft - 22;
+    var s = 54, gap = s * 0.14, step = s + gap;   /* مقاس النجمة على الكارت */
+    var d = TL.rowIcon;
+    var leftLimit = ref[0] + 12 + d + 22;        /* بعد أيقونة نوع الوحش */
+    if (st && st.extra && EXTRA_STYLE[st.extra]) leftLimit += (d + d * 0.22);   /* + النوع الإضافي */
+    var rightLimit = typeLineRightEdge() - d - 22;   /* قبل دايرة السمة */
     var cx = W / 2;
     var width = (n - 1) * step + s;
     if (cx - width / 2 < leftLimit || cx + width / 2 > rightLimit) {
