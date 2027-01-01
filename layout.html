@@ -13,7 +13,17 @@
   .tb:active{transform:scale(.96)}
   .tb.on{background:#2f6b4f;border-color:#3f8f68}
   .tb.danger{background:#3a2226;border-color:#5c3038}
-  #stageWrap{padding:10px;display:flex;justify-content:center}
+  #stageWrap{padding:10px;display:flex;gap:12px;align-items:flex-start;justify-content:center;flex-wrap:nowrap}
+  #panel{order:2;width:250px;flex:0 0 250px;background:#1a2029;border:1px solid #2b3441;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+  #panel h3{margin:0;font-size:13px;color:#ffd166;font-weight:700}
+  #panel .row{display:flex;align-items:center;gap:6px;justify-content:space-between}
+  #panel .row label{font-size:12px;color:#9fb0c3;min-width:52px}
+  #panel .row input{flex:1;background:#0f151d;border:1px solid #33404f;border-radius:7px;color:#e9eef5;font-size:13px;padding:5px 6px;text-align:center;font-variant-numeric:tabular-nums}
+  #panel .btns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #panel button{padding:9px 6px;border-radius:9px;border:1px solid #33404f;background:#222b36;color:#e9eef5;font-size:12px;cursor:pointer}
+  #panel .st{width:28px;height:28px;border-radius:7px;border:1px solid #33404f;background:#2b3644;color:#dbe6f2;font-size:15px;line-height:1;cursor:pointer;padding:0}
+  #panel .muted{font-size:11px;color:#8296aa;line-height:1.5}
+  #stageWrap #stageBox{order:1}
   #stage{position:relative;background:#f7f3e6;border:3px solid #ffd166;border-radius:6px;touch-action:none;overflow:hidden;
          box-shadow:0 0 0 2px #0b0e12, 0 10px 28px rgba(0,0,0,.55)}
   #stage::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 2px rgba(255,209,102,.55)}
@@ -63,17 +73,25 @@
   <button class="tb" id="bSave" title="حفظ التخطيط">💾</button>
   <button class="tb" id="bHelp" title="مساعدة">!</button>
 </header>
-<div id="stageWrap"><div id="stage"></div></div>
-<div id="hud">
-  <span class="carddim">الكارت <b>1030 × 1500</b></span><span class="sep"></span>
-  <span id="hudName" class="hname">اختار بلوك</span>
-  <span class="fields" id="hudFields">
-    <span class="fld"><label>X</label><button class="st" data-f="x" data-d="-1">−</button><input type="number" id="fX" step="1"><button class="st" data-f="x" data-d="1">+</button></span>
-    <span class="fld"><label>Y</label><button class="st" data-f="y" data-d="-1">−</button><input type="number" id="fY" step="1"><button class="st" data-f="y" data-d="1">+</button></span>
-    <span class="fld"><label>العرض</label><button class="st" data-f="w" data-d="-1">−</button><input type="number" id="fW" step="1"><button class="st" data-f="w" data-d="1">+</button></span>
-    <span class="fld"><label>الطول</label><button class="st" data-f="h" data-d="-1">−</button><input type="number" id="fH" step="1"><button class="st" data-f="h" data-d="1">+</button></span>
-  </span>
+<div id="stageWrap">
+  <div id="stageBox"><div id="stage"></div></div>
+  <aside id="panel">
+    <h3>خصائص البلوك</h3>
+    <div class="muted" id="panelName">اضغط على بلوك في الكارت عشان تحدده</div>
+    <div class="row"><label>X</label><button class="st" data-f="x" data-d="-1">−</button><input type="number" id="fX" step="1" disabled><button class="st" data-f="x" data-d="1">+</button></div>
+    <div class="row"><label>Y</label><button class="st" data-f="y" data-d="-1">−</button><input type="number" id="fY" step="1" disabled><button class="st" data-f="y" data-d="1">+</button></div>
+    <div class="row"><label>العرض</label><button class="st" data-f="w" data-d="-1">−</button><input type="number" id="fW" step="1" disabled><button class="st" data-f="w" data-d="1">+</button></div>
+    <div class="row"><label>الطول</label><button class="st" data-f="h" data-d="-1">−</button><input type="number" id="fH" step="1" disabled><button class="st" data-f="h" data-d="1">+</button></div>
+    <div class="btns">
+      <button id="pAdd">＋ بلوك</button>
+      <button id="pDel">🗑 حذف</button>
+      <button id="pSave">💾 حفظ</button>
+      <button id="pReset">↺ رجوع</button>
+    </div>
+    <div class="muted">الكارت للعرض والاختيار بس — مفيش سحب ولا مقابض. غيّر الأرقام هنا.</div>
+  </aside>
 </div>
+<div id="hud"><span class="carddim">الكارت <b>1030 × 1500</b></span></div>
 <div id="menu"></div>
 <div id="help"><div class="card">
   <h2>إزاي تستخدم المحرر</h2>
@@ -142,7 +160,7 @@
 
   function fit(){
     var wrap = document.getElementById('stageWrap');
-    var availW = wrap.clientWidth - 20;
+    var availW = wrap.clientWidth - 290;
     var availH = window.innerHeight - 118;
     scale = Math.min(1, availW / W, Math.max(0.25, availH / H));
     stage.style.width = (W * scale) + 'px';
@@ -169,11 +187,6 @@
     var lb = document.createElement('div');
     lb.className = 'lb'; lb.textContent = typeOf(b.type).n;
     el.appendChild(lb);
-    ['tl','tr','bl','br'].forEach(function(pos){
-      var h = document.createElement('div');
-      h.className = 'h ' + pos; h.dataset.pos = pos; h.dataset.id = b.id;
-      el.appendChild(h);
-    });
     el.addEventListener('pointerdown', onBlockDown);
     stage.appendChild(el);
     b.__el = el;
@@ -185,13 +198,15 @@
     hudShow(b);
   }
   function hudShow(b){
-    var hud = document.getElementById('hud'), nm = document.getElementById('hudName');
-    if (!hud) return;
-    if (!b) { nm.textContent = 'اختار بلوك'; hud.classList.add('off'); return; }
-    hud.classList.remove('off');
-    nm.textContent = typeOf(b.type).n;
+    var nm = document.getElementById('panelName');
+    if (!nm) return;
+    if (!b) { nm.textContent = 'اضغط على بلوك في الكارت عشان تحدده';
+      ['fX','fY','fW','fH'].forEach(function(k){ var e=document.getElementById(k); if(e){e.value='';e.disabled=true;} }); return; }
+    nm.textContent = 'المحدد: ' + typeOf(b.type).n;
+    ['fX','fY','fW','fH'].forEach(function(k){ var e=document.getElementById(k); if(e) e.disabled=false; });
     var fx = document.getElementById('fX'), fy = document.getElementById('fY'),
         fw = document.getElementById('fW'), fh = document.getElementById('fH');
+    if (!fx) return;
     if (document.activeElement !== fx) fx.value = Math.round(b.x);
     if (document.activeElement !== fy) fy.value = Math.round(b.y);
     if (document.activeElement !== fw) fw.value = Math.round(b.w);
@@ -232,11 +247,7 @@
     sel = id;
     document.querySelectorAll('.blk').forEach(function(el){ el.classList.toggle('sel', el.dataset.id === id); });
     hudShow(b);
-    var isHandle = t.classList.contains('h');
-    drag = {id:id, mode: isHandle ? 'resize' : 'move', pos: t.dataset.pos,
-            sx: e.clientX, sy: e.clientY, x0: b.x, y0: b.y, w0: b.w, h0: b.h};
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
+    hudShow(b);
   }
   function others(id){
     return Object.keys(state).filter(function(k){ return k !== id; }).map(function(k){ return state[k]; });
@@ -294,6 +305,10 @@
   }
 
   document.getElementById('bAdd').onclick = function(){ addMenu(); menu.classList.add('open'); };
+  var pa = document.getElementById('pAdd'); if (pa) pa.onclick = function(){ addMenu(); menu.classList.add('open'); };
+  var pd = document.getElementById('pDel'); if (pd) pd.onclick = delSel;
+  var ps = document.getElementById('pSave'); if (ps) ps.onclick = save;
+  var pr = document.getElementById('pReset'); if (pr) pr.onclick = document.getElementById('bReset').onclick;
   document.getElementById('bDel').onclick = delSel;
   document.getElementById('bSave').onclick = save;
   document.getElementById('bReset').onclick = function(){ if (confirm('ترجع التخطيط الأصلي؟')) { defaults(); sel = null; drawAll(); hudShow(null); showToast('رجع للتخطيط الأصلي'); } };
