@@ -1001,8 +1001,8 @@ button.ghost svg{width:17px;height:17px}
     var step = 0.5;
     ctx.save();
     for (var fx = x0f; fx < x1f; fx += step) {
-      var cT = barColor(px, fx + step / 2, fy0 - 7);
-      var cB = barColor(px, fx + step / 2, fy1 + 7);
+      var cT = barColor(px, fx + step / 2, fy0 - 6);
+      var cB = barColor(px, fx + step / 2, fy1 + 6);
       var t = (fx - x0f) / total;                     /* 0 عند أول العمود، 1 عند آخره */
       ctx.globalAlpha = 1;
       var g = ctx.createLinearGradient(0, y0, 0, y0 + hgt);
@@ -1025,8 +1025,9 @@ button.ghost svg{width:17px;height:17px}
           لون الشريط فوق الصندوق وتحته في نفس العمود وبنعمل بينهم تدرّج رأسي،
           فالتدرّج الأفقي (الفينييت) والتدرّج الرأسي بيفضلوا زي الأصل */
     var leftW = dst[0] - dx, rightW = (fx1 * sx) - dst[2];
-    if (leftW > 0.5) patchBar(ctx, m, fx0 - 1, dst[0] / sx, fy0, fy1, sx, sy, false);
-    if (rightW > 0.5) patchBar(ctx, m, dst[2] / sx, fx1 + 1, fy0, fy1, sx, sy, true);
+    /* نمسح الصندوق المطبوع بالكامل (مع أقواس زواياه) بلون الشريط، وبعدها نرسم
+       الصندوق الجديد من الأول — فمفيش أي أثر من الحد القديم */
+    patchBar(ctx, m, fx0 - 5, fx1 + 5, fy0 - 5, fy1 + 5, sx, sy, false);
     /* ٢) الصندوق الجديد بنفس ستايل الإطار (رأس + وسط ممدود + رأس) */
     var cap = STAT.cap, capD = cap * sx;
     var midD = (dst[2] - dst[0]) - capD * 2;
