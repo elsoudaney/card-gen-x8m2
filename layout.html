@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>محرر بلوكات الكارت</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:#12161b;color:#e9eef5;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;overflow-x:hidden}
+  header{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;padding:8px 10px;background:#1a2029;border-bottom:1px solid #2b3441}
+  header h1{font-size:14px;margin:0;font-weight:600;flex:1;color:#cfd8e3}
+  .tb{width:42px;height:42px;border-radius:12px;border:1px solid #33404f;background:#222b36;color:#dbe6f2;font-size:19px;display:flex;align-items:center;justify-content:center;cursor:pointer;line-height:1}
+  .tb:active{transform:scale(.96)}
+  .tb.on{background:#2f6b4f;border-color:#3f8f68}
+  .tb.danger{background:#3a2226;border-color:#5c3038}
+  #stageWrap{padding:10px;display:flex;justify-content:center}
+  #stage{position:relative;background:#0b0e12;border:1px solid #2b3441;border-radius:8px;touch-action:none;overflow:hidden}
+  .blk{position:absolute;border:2px dashed #58a6ff;background:rgba(88,166,255,.10);border-radius:4px;display:flex;align-items:flex-start;justify-content:flex-start;cursor:move;user-select:none;touch-action:none}
+  .blk .lb{font-size:11px;line-height:1;padding:3px 5px;background:#58a6ff;color:#08121e;border-radius:0 0 4px 0;font-weight:700;white-space:nowrap;pointer-events:none;max-width:100%;overflow:hidden}
+  .blk.sel{border-color:#ffd166;background:rgba(255,209,102,.16)}
+  .blk.sel .lb{background:#ffd166;color:#2a1d00}
+  .blk .h{position:absolute;width:20px;height:20px;background:#ffd166;border:2px solid #2a1d00;border-radius:50%;display:none;touch-action:none}
+  .blk.sel .h{display:block}
+  .h.br{left:-10px;bottom:-10px;cursor:nwse-resize}
+  .h.bl{right:-10px;bottom:-10px;cursor:nesw-resize}
+  .h.tr{left:-10px;top:-10px;cursor:nesw-resize}
+  .h.tl{right:-10px;top:-10px;cursor:nwse-resize}
+  #menu{position:fixed;inset:auto 0 0 0;background:#1a2029;border-top:1px solid #2b3441;padding:10px;display:none;z-index:60;grid-template-columns:1fr 1fr;gap:8px}
+  #menu.open{display:grid}
+  #menu button{padding:12px 10px;border-radius:10px;border:1px solid #33404f;background:#222b36;color:#e9eef5;font-size:14px;cursor:pointer}
+  #help{position:fixed;inset:0;background:rgba(6,9,13,.92);z-index:70;display:none;padding:16px;overflow:auto}
+  #help.open{display:block}
+  #help .card{max-width:560px;margin:0 auto;background:#1a2029;border:1px solid #2b3441;border-radius:14px;padding:16px;line-height:1.7;font-size:14px}
+  #help h2{margin:0 0 8px;font-size:16px}
+  #help ol{margin:8px 18px 0 0;padding:0}
+  #help li{margin-bottom:8px}
+  #toast{position:fixed;bottom:16px;right:50%;transform:translateX(50%);background:#2f6b4f;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .25s;z-index:80;pointer-events:none}
+  #toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>محرر بلوكات الكارت</h1>
+  <button class="tb" id="bAdd" title="إضافة بلوك">＋</button>
+  <button class="tb danger" id="bDel" title="حذف البلوك المحدد">🗑</button>
+  <button class="tb" id="bReset" title="رجوع للتخطيط الأصلي">↺</button>
+  <button class="tb" id="bSave" title="حفظ التخطيط">💾</button>
+  <button class="tb" id="bHelp" title="مساعدة">!</button>
+</header>
+<div id="stageWrap"><div id="stage"></div></div>
+<div id="menu"></div>
+<div id="help"><div class="card">
+  <h2>إزاي تستخدم المحرر</h2>
+  <ol>
+    <li>دوس <b>＋</b> واختار نوع البلوك اللي عايز تضيفه.</li>
+    <li>اسحب البلوك من نصه عشان تحركه. الحدود بتتلزق على شبكة 4 بكسل وعلى حدود البلوكات التانية.</li>
+    <li>اختار البلوك الأول، وبعدين اسحب أي دايرة صفراء من الأربعة عشان تغيّر الحجم.</li>
+    <li>عشان تحذف بلوك: اختاره ودوس <b>🗑</b>.</li>
+    <li>عشان تحفظ: دوس <b>💾</b>. التخطيط بيتحفظ في المتصفح ويفضل بعد ما تعمل تحديث للصفحة.</li>
+    <li>عشان ترجع من الأول: دوس <b>↺</b>.</li>
+  </ol>
+  <p style="margin-top:12px;color:#9fb0c3">التخطيط اللي بتحفظه هو نفسه اللي الكارت الحقيقي هيستخدمه لما اللوجوهات والأيقونات ترجع.</p>
+</div></div>
+<div id="toast"></div>
+<script>
+(function(){
+  var W = 1030, H = 1500, SNAP = 4, KEY = 'cardLayout.v1';
+  var TYPES = [
+    {k:'frame',   n:'صورة الكارت',  d:{x:57,y:96,w:916,h:900}},
+    {k:'name',    n:'الاسم',        d:{x:120,y:1000,w:790,h:70}},
+    {k:'typerow', n:'سطر النوع',    d:{x:70,y:1075,w:890,h:72}},
+    {k:'textbox', n:'صندوق النص',   d:{x:62,y:1160,w:906,h:170}},
+    {k:'stats',   n:'سطر الإحصاءات',d:{x:450,y:1356,w:516,h:66}},
+    {k:'plain',   n:'بلوك فاضي',    d:{x:400,y:700,w:230,h:150}}
+  ];
+  var stage = document.getElementById('stage'), menu = document.getElementById('menu');
+  var help = document.getElementById('help'), toast = document.getElementById('toast');
+  var state = {};   /* id -> {type,x,y,w,h} */
+  var sel = null, scale = 1;
+
+  function typeOf(k){ for (var i=0;i<TYPES.length;i++) if (TYPES[i].k===k) return TYPES[i]; return TYPES[TYPES.length-1]; }
+  function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+  function snap(v){ return Math.round(v / SNAP) * SNAP; }
+
+  function load(){
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch(e) {}
+    state = {};
+    if (raw && raw.blocks && raw.blocks.length) {
+      raw.blocks.forEach(function(b){ state[b.id] = b; });
+    } else { defaults(); }
+  }
+  function defaults(){
+    state = {};
+    TYPES.forEach(function(t, i){
+      if (t.k === 'plain') return;
+      state['b' + i] = {id:'b'+i, type:t.k, x:t.d.x, y:t.d.y, w:t.d.w, h:t.d.h};
+    });
+  }
+  function save(){
+    var blocks = Object.keys(state).map(function(k){ var b=state[k]; return {id:b.id, type:b.type, x:Math.round(b.x), y:Math.round(b.y), w:Math.round(b.w), h:Math.round(b.h)}; });
+    localStorage.setItem(KEY, JSON.stringify({w:W, h:H, blocks:blocks, savedAt:Date.now()}));
+    showToast('اتحفظ التخطيط');
+  }
+  function showToast(msg){ toast.textContent = msg; toast.classList.add('on'); setTimeout(function(){ toast.classList.remove('on'); }, 1400); }
+
+  function fit(){
+    var wrap = document.getElementById('stageWrap');
+    var availW = wrap.clientWidth - 20;
+    var availH = window.innerHeight - 84;
+    scale = Math.min(1, availW / W, Math.max(0.25, availH / H));
+    stage.style.width = (W * scale) + 'px';
+    stage.style.height = (H * scale) + 'px';
+    drawAll();
+  }
+
+  function drawAll(){
+    stage.innerHTML = '';
+    Object.keys(state).forEach(function(k){ render(state[k]); });
+  }
+
+  function render(b){
+    var el = document.createElement('div');
+    el.className = 'blk' + (sel === b.id ? ' sel' : '');
+    el.style.left = (b.x * scale) + 'px';
+    el.style.top = (b.y * scale) + 'px';
+    el.style.width = (b.w * scale) + 'px';
+    el.style.height = (b.h * scale) + 'px';
+    el.dataset.id = b.id;
+    var lb = document.createElement('div');
+    lb.className = 'lb'; lb.textContent = typeOf(b.type).n;
+    el.appendChild(lb);
+    ['tl','tr','bl','br'].forEach(function(pos){
+      var h = document.createElement('div');
+      h.className = 'h ' + pos; h.dataset.pos = pos; h.dataset.id = b.id;
+      el.appendChild(h);
+    });
+    el.addEventListener('pointerdown', onBlockDown);
+    stage.appendChild(el);
+    b.__el = el;
+  }
+  function refresh(b){
+    var el = b.__el; if (!el) return;
+    el.style.left = (b.x*scale)+'px'; el.style.top = (b.y*scale)+'px';
+    el.style.width = (b.w*scale)+'px'; el.style.height = (b.h*scale)+'px';
+  }
+
+  var drag = null;
+  function onBlockDown(e){
+    var t = e.target;
+    var id = t.dataset.id || t.closest('.blk').dataset.id;
+    var b = state[id]; if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    sel = id;
+    document.querySelectorAll('.blk').forEach(function(el){ el.classList.toggle('sel', el.dataset.id === id); });
+    var isHandle = t.classList.contains('h');
+    drag = {id:id, mode: isHandle ? 'resize' : 'move', pos: t.dataset.pos,
+            sx: e.clientX, sy: e.clientY, x0: b.x, y0: b.y, w0: b.w, h0: b.h};
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  }
+  function others(id){
+    return Object.keys(state).filter(function(k){ return k !== id; }).map(function(k){ return state[k]; });
+  }
+  function snapTo(v, arr){
+    var best = v, d = 6 / scale;
+    arr.forEach(function(a){ if (Math.abs(a - v) < d) best = a; });
+    return best;
+  }
+  function onMove(e){
+    if (!drag) return;
+    var b = state[drag.id];
+    var dx = (e.clientX - drag.sx) / scale, dy = (e.clientY - drag.sy) / scale;
+    if (drag.mode === 'move'){
+      var nx = snap(drag.x0 + dx), ny = snap(drag.y0 + dy);
+      var xs = [0, W - b.w], ys = [0, H - b.h];
+      others(b.id).forEach(function(o){ xs.push(o.x, o.x + o.w, o.x - b.w); ys.push(o.y, o.y + o.h, o.y - b.h); });
+      nx = snapTo(nx, xs); ny = snapTo(ny, ys);
+      b.x = clamp(nx, 0, W - b.w); b.y = clamp(ny, 0, H - b.h);
+    } else {
+      var right = drag.x0 + drag.w0, bottom = drag.y0 + drag.h0;
+      if (drag.pos === 'br'){ b.w = clamp(snap(drag.w0 + dx), 40, W - b.x); b.h = clamp(snap(drag.h0 + dy), 40, H - b.y); }
+      if (drag.pos === 'bl'){ var nx2 = clamp(snap(drag.x0 + dx), 0, right - 40); b.w = right - nx2; b.x = nx2; b.h = clamp(snap(drag.h0 + dy), 40, H - b.y); }
+      if (drag.pos === 'tr'){ b.h = clamp(snap(drag.h0 - dy), 40, bottom - b.y); b.y = clamp(bottom - b.h, 0, bottom - 40); b.w = clamp(snap(drag.w0 + dx), 40, W - b.x); }
+      if (drag.pos === 'tl'){ var nx3 = clamp(snap(drag.x0 + dx), 0, right - 40); b.w = right - nx3; b.x = nx3;
+                              var ny3 = clamp(snap(drag.y0 + dy), 0, bottom - 40); b.h = bottom - ny3; b.y = ny3; }
+    }
+    refresh(b);
+  }
+  function onUp(){ drag = null; window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); }
+
+  function addMenu(){
+    menu.innerHTML = '';
+    TYPES.forEach(function(t){
+      var b = document.createElement('button');
+      b.textContent = '＋ ' + t.n;
+      b.onclick = function(){ menu.classList.remove('open'); addBlock(t.k); };
+      menu.appendChild(b);
+    });
+    var close = document.createElement('button');
+    close.textContent = '✕ إلغاء'; close.style.gridColumn = '1 / -1';
+    close.onclick = function(){ menu.classList.remove('open'); };
+    menu.appendChild(close);
+  }
+  function addBlock(k){
+    var t = typeOf(k);
+    var id = 'u' + Date.now().toString(36);
+    var b = {id:id, type:t.k, x:snap(t.d.x), y:snap(t.d.y), w:t.d.w, h:t.d.h};
+    state[id] = b; sel = id;
+    drawAll(); showToast('اتضاف: ' + t.n);
+  }
+  function delSel(){
+    if (!sel || !state[sel]) { showToast('اختار بلوك الأول'); return; }
+    delete state[sel]; sel = null; drawAll(); showToast('اتحذف');
+  }
+
+  document.getElementById('bAdd').onclick = function(){ addMenu(); menu.classList.add('open'); };
+  document.getElementById('bDel').onclick = delSel;
+  document.getElementById('bSave').onclick = save;
+  document.getElementById('bReset').onclick = function(){ if (confirm('ترجع التخطيط الأصلي؟')) { defaults(); sel = null; drawAll(); showToast('رجع للتخطيط الأصلي'); } };
+  document.getElementById('bHelp').onclick = function(){ help.classList.add('open'); };
+  help.onclick = function(e){ if (e.target === help) help.classList.remove('open'); };
+  stage.addEventListener('pointerdown', function(e){ if (e.target === stage) { sel = null; document.querySelectorAll('.blk').forEach(function(el){ el.classList.remove('sel'); }); } });
+  window.addEventListener('keydown', function(e){ if (e.key === 'Delete' || e.key === 'Backspace') { if (sel) { e.preventDefault(); delSel(); } } });
+  window.addEventListener('resize', fit);
+
+  load(); fit();
+})();
+</script>
+</body>
+</html>
