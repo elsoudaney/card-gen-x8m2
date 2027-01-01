@@ -1396,12 +1396,12 @@ button.ghost svg{width:17px;height:17px}
     var hS = (kind === 'sword') ? g.iconH * 1.10 : g.iconH * 0.94;
     var wI = (kind === 'sword') ? hS * 0.56 : hS * 0.90;
     /* الاتنين على يمين صندوقهم: السيف بين ATK و DEF، والدرع بعد DEF */
-    var icx = box[2] + g.iconGap + wI / 2;
-    /* الأيقونات بقت صور المستخدم: بنرسمها بنفس الارتفاع البصري للأيقونة القديمة
-       وبنفس المركز بالظبط، والعرض على قد نسبة الصورة */
+    /* الأيقونات بقت صور المستخدم: بنرسمها بنفس الارتفاع البصري للأيقونة القديمة.
+       السيف ملزوق في حد خانة DEF من الشمال (مفيش فراغ بينهم)، والدرع برّه DEF. */
     var sim = statImgs[kind];
+    var iw = (sim && sim.naturalWidth) ? hS * (sim.naturalWidth / sim.naturalHeight) : wI;
+    var icx = (kind === 'sword') ? (g.bD[0] - iw / 2 - 1) : (box[2] + g.iconGap + wI / 2);
     if (sim && sim.complete && sim.naturalWidth) {
-      var iw = hS * (sim.naturalWidth / sim.naturalHeight);
       ctx.drawImage(sim, icx - iw / 2, cy - hS / 2, iw, hS);
     } else if (kind === 'sword') drawSwordIcon(ctx, icx, cy, hS);
     else drawShieldIcon(ctx, icx, cy, hS);
