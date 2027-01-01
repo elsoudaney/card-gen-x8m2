@@ -42,7 +42,7 @@
   .st:active{transform:scale(.94)}
   #hud.off .fields{opacity:.45;pointer-events:none}
   .blk{position:absolute;border:2px dashed #58a6ff;background:rgba(88,166,255,.10);border-radius:4px;display:flex;align-items:flex-start;justify-content:flex-start;cursor:move;user-select:none;touch-action:none}
-  .blk .lb{font-size:11px;line-height:1;padding:3px 5px;background:#58a6ff;color:#08121e;border-radius:0 0 4px 0;font-weight:700;white-space:nowrap;pointer-events:none;max-width:100%;overflow:hidden}
+  .blk .lb{display:none}
   .blk.sel{border-color:#ffd166;background:rgba(255,209,102,.16)}
   .blk.sel .lb{background:#ffd166;color:#2a1d00}
   .blk .h{position:absolute;width:20px;height:20px;background:#ffd166;border:2px solid #2a1d00;border-radius:50%;display:none;touch-action:none}
@@ -184,9 +184,6 @@
     el.style.width = (b.w * scale) + 'px';
     el.style.height = (b.h * scale) + 'px';
     el.dataset.id = b.id;
-    var lb = document.createElement('div');
-    lb.className = 'lb'; lb.textContent = typeOf(b.type).n;
-    el.appendChild(lb);
     el.addEventListener('pointerdown', onBlockDown);
     stage.appendChild(el);
     b.__el = el;
