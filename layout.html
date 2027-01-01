@@ -18,6 +18,7 @@
   #panel h3{margin:0;font-size:13px;color:#ffd166;font-weight:700}
   #panel .row{display:flex;align-items:center;gap:6px;justify-content:space-between}
   #panel .row label{font-size:12px;color:#9fb0c3;min-width:52px}
+  #panel .row input[readonly]{background:#131b24;color:#ffd166;font-weight:700;text-align:right;padding:5px 8px}
   #panel .row input{flex:1;background:#0f151d;border:1px solid #33404f;border-radius:7px;color:#e9eef5;font-size:13px;padding:5px 6px;text-align:center;font-variant-numeric:tabular-nums}
   #panel .btns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
   #panel button{padding:9px 6px;border-radius:9px;border:1px solid #33404f;background:#222b36;color:#e9eef5;font-size:12px;cursor:pointer}
@@ -77,7 +78,7 @@
   <div id="stageBox"><div id="stage"></div></div>
   <aside id="panel">
     <h3>خصائص البلوك</h3>
-    <div class="muted" id="panelName">اضغط على بلوك في الكارت عشان تحدده</div>
+    <div class="row"><label>الاسم</label><input type="text" id="panelName" readonly value="—"></div>
     <div class="row"><label>X</label><button class="st" data-f="x" data-d="-1">−</button><input type="number" id="fX" step="1" disabled><button class="st" data-f="x" data-d="1">+</button></div>
     <div class="row"><label>Y</label><button class="st" data-f="y" data-d="-1">−</button><input type="number" id="fY" step="1" disabled><button class="st" data-f="y" data-d="1">+</button></div>
     <div class="row"><label>العرض</label><button class="st" data-f="w" data-d="-1">−</button><input type="number" id="fW" step="1" disabled><button class="st" data-f="w" data-d="1">+</button></div>
@@ -197,9 +198,9 @@
   function hudShow(b){
     var nm = document.getElementById('panelName');
     if (!nm) return;
-    if (!b) { nm.textContent = 'اضغط على بلوك في الكارت عشان تحدده';
+    if (!b) { nm.value = '—';
       ['fX','fY','fW','fH'].forEach(function(k){ var e=document.getElementById(k); if(e){e.value='';e.disabled=true;} }); return; }
-    nm.textContent = 'المحدد: ' + typeOf(b.type).n;
+    nm.value = typeOf(b.type).n;
     ['fX','fY','fW','fH'].forEach(function(k){ var e=document.getElementById(k); if(e) e.disabled=false; });
     var fx = document.getElementById('fX'), fy = document.getElementById('fY'),
         fw = document.getElementById('fW'), fh = document.getElementById('fH');
