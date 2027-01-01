@@ -1081,7 +1081,7 @@ button.ghost svg{width:17px;height:17px}
     n = Math.min(12, n);
     var ref = TL.mbox;
     var cy = (995 + ref[1]) / 2 + 14;  /* نزلة أكتر عن إطار الصورة */
-    var s = 54, gap = s * 0.14, step = s + gap;   /* مقاس النجمة على الكارت */
+    var s = 54, gap = 0, step = s + gap;   /* مقاس النجمة على الكارت — النجوم لازقة في بعض (0) */
     var d = TL.rowIcon;
     var leftLimit = ref[0] + 12 + d + 22;        /* بعد أيقونة نوع الوحش */
     var rightLimit = typeLineRightEdge() - d - 22;   /* قبل دايرة السمة */
@@ -1252,20 +1252,25 @@ button.ghost svg{width:17px;height:17px}
     /* الصندوق الجديد بيلزق في الحد الخارجي للصندوق المطبوع (ATK شمال، DEF يمين)
        وبيتقلّص من الناحية الداخلية، فمفيش فاضل على البرّه خالص */
     var leftA = boxA[0] - border, rightD = boxD[2] + border;
-    /* الدرع برّه الصندوقين على أقصى اليمين، فبنزحلق الصندوقين شمال بمقدار
-       عرض الدرع + المسافة — والسيف بيفضل في الفراغ بين ATK و DEF */
-    var shW = STAT.iconH * 0.94 * 0.90;
-    var endD = rightD - shW;   /* الدرع ملزوق في حد DEF من برّه */
-    /* السيف بيلزق في الخانتين: فراغ ATK/DEF على قد عرض السيف بالظبط */
-    var swi = statImgs.sword;
+    /* المجموعة كلها بتتبني من اليمين للشمال بداية من حد مستطيل النص (بداية
+       المجموعة تحت بداية خانة النص)، وبمسافة 4px بين كل عنصر واللي بعده:
+       أيقونة النوع الإضافي 4 ATK 4 السيف 4 DEF 4 الدرع */
+    var G = 4;
+    var swi = statImgs.sword, shi = statImgs.shield;
     var sAsp = (swi && swi.naturalWidth) ? swi.naturalWidth / swi.naturalHeight : 0.479;
-    var swW = STAT.iconH * 1.10 * sAsp;
-    var mid = swW + 1;
+    var hAsp = (shi && shi.naturalWidth) ? shi.naturalWidth / shi.naturalHeight : 0.843;
+    var swH = STAT.iconH * 1.10, shH = STAT.iconH * 0.94;
+    var swW = swH * sAsp, shW = shH * hAsp;
+    var R = TL.mbox[2];                       /* بداية المجموعة = حد خانة النص */
+    var defRight = R - shW - G;
+    var swordRight = defRight - newW - G;
+    var atkRight = swordRight - swW - G;
     return {
       sx: sx, sy: sy, border: border, padL: padL, padR: padR, gap: gap,
-      iconH: iconH, iconGap: iconGap,
-      bA: [endD - mid - newW * 2, STAT.rowTop, endD - mid - newW, STAT.rowTop + boxH],
-      bD: [endD - newW, STAT.rowTop, endD, STAT.rowTop + boxH],
+      iconH: iconH, iconGap: iconGap, gapG: G, swW: swW, swH: swH, shW: shW, shH: shH,
+      swordCx: swordRight - swW / 2, shieldCx: R - shW / 2, atkLeft: atkRight - newW,
+      bA: [atkRight - newW, STAT.rowTop, atkRight, STAT.rowTop + boxH],
+      bD: [defRight - newW, STAT.rowTop, defRight, STAT.rowTop + boxH],
       origA: boxA, origD: boxD
     };
   }
@@ -1293,7 +1298,7 @@ button.ghost svg{width:17px;height:17px}
        الشمال، على نفس سطر الصناديق ومتمركز معاها رأسياً */
     if (st.extra && EXTRA_STYLE[st.extra]) {
       var de = TL.rowIcon;
-      drawExtraIcon(ctx, g.bA[0] - de, STAT.rowTop + STAT.boxH / 2, de, st.extra);
+      drawExtraIcon(ctx, g.bA[0] - g.gapG - de, STAT.rowTop + STAT.boxH / 2, de, st.extra);
     }
   }
 
@@ -1398,17 +1403,15 @@ button.ghost svg{width:17px;height:17px}
     var cy = (box[1] + box[3]) / 2;
     /* الأيقونة برّه الصندوق على يمينه، متمركزة رأسيًا */
     /* الأيقونة برّه الصندوق بنفس المسافة للاتنين: السيف والدرع */
-    var hS = (kind === 'sword') ? g.iconH * 1.10 : g.iconH * 0.94;
-    var wI = (kind === 'sword') ? hS * 0.56 : hS * 0.90;
-    /* الاتنين على يمين صندوقهم: السيف بين ATK و DEF، والدرع بعد DEF */
-    /* الأيقونات بقت صور المستخدم: بنرسمها بنفس الارتفاع البصري للأيقونة القديمة.
-       السيف ملزوق في حد خانة DEF من الشمال (مفيش فراغ بينهم)، والدرع برّه DEF. */
+    /* السيف بين ATK و DEF، والدرع على أقصى اليمين — الاتنين بمسافة 4px من اللي جنبهم */
     var sim = statImgs[kind];
-    var iw = (sim && sim.naturalWidth) ? hS * (sim.naturalWidth / sim.naturalHeight) : wI;
-    var icx = (kind === 'sword') ? (g.bD[0] - iw / 2 - 1) : (box[2] + iw / 2);   /* الدرع ملزوق في DEF */
+    var isSword = (kind === 'sword');
+    var hS = isSword ? g.swH : g.shH;
+    var iw = isSword ? g.swW : g.shW;
+    var icx = isSword ? g.swordCx : g.shieldCx;
     if (sim && sim.complete && sim.naturalWidth) {
       ctx.drawImage(sim, icx - iw / 2, cy - hS / 2, iw, hS);
-    } else if (kind === 'sword') drawSwordIcon(ctx, icx, cy, hS);
+    } else if (isSword) drawSwordIcon(ctx, icx, cy, hS);
     else drawShieldIcon(ctx, icx, cy, hS);
 
     var txt = (val === '' || val === null || typeof val === 'undefined') ? '' : String(val).trim();
