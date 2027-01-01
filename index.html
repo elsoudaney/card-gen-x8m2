@@ -741,7 +741,7 @@ button.ghost svg{width:17px;height:17px}
     var mon = isMonster(st.type);
     var ref = mon ? TL.mbox : TL.box;
     var d = TL.iconD;
-    var cy = (995 + ref[1]) / 2 + 6;  /* نص المسافة + نزلة بسيطة */
+    var cy = (995 + ref[1]) / 2 + 14;  /* نزلة أكتر عن إطار الصورة */
     var edgeX = ref[2] - 10;
     if (mon) {
       edgeX = (GEOM.attr.fx - GEOM.attr.fd / 2) * W - 16;
@@ -974,7 +974,7 @@ button.ghost svg{width:17px;height:17px}
     if (!n || n < 1) return;
     n = Math.min(12, n);
     var ref = TL.mbox;
-    var cy = (995 + ref[1]) / 2 + 6;  /* نص المسافة + نزلة بسيطة */
+    var cy = (995 + ref[1]) / 2 + 14;  /* نزلة أكتر عن إطار الصورة */
     var s = 48, gap = s * 0.14, step = s + gap;
     var left = ref[0] + 12;
     var rightLimit = (GEOM.attr.fx - GEOM.attr.fd / 2) * W - 24;
@@ -1088,7 +1088,7 @@ button.ghost svg{width:17px;height:17px}
 
   var STAT = {
     padL: 0.075, padR: 0.075, gap: 0.060,  /* هوامش داخل الصندوق كنسبة من ارتفاعه */
-    iconH: 66, iconGap: 16, boxH: 66, rowTop: 1396, midGap: 132,  /* الصناديق تحت، جنب بعض على اليمين */
+    iconH: 66, iconGap: 16, boxH: 66, rowTop: 1356, midGap: 132,  /* الصناديق تحت، جنب بعض على اليمين */
     numH: 0.488, capK: 0.729,              /* الرقم 85px على ارتفاع صندوق 127px */
     boxShift: 0,                           /* الصناديق في مكانها المطبوع */
     mx: 5, my0: 4, my1: 6, cap: 20          /* حدود الصندوق المطبوع في بكسلات الإطار */
