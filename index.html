@@ -1255,11 +1255,16 @@ button.ghost svg{width:17px;height:17px}
     /* الدرع برّه الصندوقين على أقصى اليمين، فبنزحلق الصندوقين شمال بمقدار
        عرض الدرع + المسافة — والسيف بيفضل في الفراغ بين ATK و DEF */
     var shW = STAT.iconH * 0.94 * 0.90;
-    var endD = rightD - (STAT.iconGap + shW);
+    var endD = rightD - shW;   /* الدرع ملزوق في حد DEF من برّه */
+    /* السيف بيلزق في الخانتين: فراغ ATK/DEF على قد عرض السيف بالظبط */
+    var swi = statImgs.sword;
+    var sAsp = (swi && swi.naturalWidth) ? swi.naturalWidth / swi.naturalHeight : 0.479;
+    var swW = STAT.iconH * 1.10 * sAsp;
+    var mid = swW + 1;
     return {
       sx: sx, sy: sy, border: border, padL: padL, padR: padR, gap: gap,
       iconH: iconH, iconGap: iconGap,
-      bA: [endD - STAT.midGap - newW * 2, STAT.rowTop, endD - STAT.midGap - newW, STAT.rowTop + boxH],
+      bA: [endD - mid - newW * 2, STAT.rowTop, endD - mid - newW, STAT.rowTop + boxH],
       bD: [endD - newW, STAT.rowTop, endD, STAT.rowTop + boxH],
       origA: boxA, origD: boxD
     };
@@ -1288,7 +1293,7 @@ button.ghost svg{width:17px;height:17px}
        الشمال، على نفس سطر الصناديق ومتمركز معاها رأسياً */
     if (st.extra && EXTRA_STYLE[st.extra]) {
       var de = TL.rowIcon;
-      drawExtraIcon(ctx, g.bA[0] - 12 - de, STAT.rowTop + STAT.boxH / 2, de, st.extra);
+      drawExtraIcon(ctx, g.bA[0] - de, STAT.rowTop + STAT.boxH / 2, de, st.extra);
     }
   }
 
@@ -1400,7 +1405,7 @@ button.ghost svg{width:17px;height:17px}
        السيف ملزوق في حد خانة DEF من الشمال (مفيش فراغ بينهم)، والدرع برّه DEF. */
     var sim = statImgs[kind];
     var iw = (sim && sim.naturalWidth) ? hS * (sim.naturalWidth / sim.naturalHeight) : wI;
-    var icx = (kind === 'sword') ? (g.bD[0] - iw / 2 - 1) : (box[2] + g.iconGap + wI / 2);
+    var icx = (kind === 'sword') ? (g.bD[0] - iw / 2 - 1) : (box[2] + iw / 2);   /* الدرع ملزوق في DEF */
     if (sim && sim.complete && sim.naturalWidth) {
       ctx.drawImage(sim, icx - iw / 2, cy - hS / 2, iw, hS);
     } else if (kind === 'sword') drawSwordIcon(ctx, icx, cy, hS);
