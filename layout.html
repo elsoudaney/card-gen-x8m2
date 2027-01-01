@@ -14,10 +14,11 @@
   .tb.on{background:#2f6b4f;border-color:#3f8f68}
   .tb.danger{background:#3a2226;border-color:#5c3038}
   #stageWrap{padding:10px;display:flex;gap:12px;align-items:flex-start;justify-content:center;flex-wrap:nowrap}
-  #panel{order:2;width:250px;flex:0 0 250px;background:#1a2029;border:1px solid #2b3441;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+  #panel{order:2;width:310px;flex:0 0 310px;background:#1a2029;border:1px solid #2b3441;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
   #panel h3{margin:0;font-size:13px;color:#ffd166;font-weight:700}
-  #panel .row{display:flex;align-items:center;gap:6px;justify-content:space-between}
-  #panel .row label{font-size:12px;color:#9fb0c3;min-width:52px}
+  #panel .row{display:flex;align-items:center;gap:6px}
+  #panel .row label{flex:0 0 62px;font-size:12px;color:#9fb0c3;text-align:right;white-space:nowrap;overflow:visible}
+  #panel .row input{min-width:0}
   #panel .row input[readonly]{background:#131b24;color:#ffd166;font-weight:700;text-align:right;padding:5px 8px}
   #panel .row input{flex:1;background:#0f151d;border:1px solid #33404f;border-radius:7px;color:#e9eef5;font-size:13px;padding:5px 6px;text-align:center;font-variant-numeric:tabular-nums}
   #panel .btns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -161,7 +162,7 @@
 
   function fit(){
     var wrap = document.getElementById('stageWrap');
-    var availW = wrap.clientWidth - 290;
+    var availW = wrap.clientWidth - 350;
     var availH = window.innerHeight - 118;
     scale = Math.min(1, availW / W, Math.max(0.25, availH / H));
     stage.style.width = (W * scale) + 'px';
