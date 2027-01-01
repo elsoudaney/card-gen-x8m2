@@ -22,6 +22,15 @@
        background:#1a2029;border-top:1px solid #2b3441;padding:7px 10px;font-size:12px;color:#cfd8e3;font-variant-numeric:tabular-nums}
   #hud b{color:#ffd166;font-weight:700}
   #hud .sep{width:1px;height:16px;background:#33404f}
+  #hud .hname{color:#ffd166;font-weight:700;min-width:90px;text-align:center}
+  #hud .fields{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+  .fld{display:flex;align-items:center;gap:3px;background:#222b36;border:1px solid #33404f;border-radius:9px;padding:3px 5px}
+  .fld label{font-size:11px;color:#9fb0c3;padding:0 2px}
+  .fld input{width:56px;background:#0f151d;border:1px solid #33404f;border-radius:6px;color:#e9eef5;
+             font-size:13px;padding:4px 6px;text-align:center;font-variant-numeric:tabular-nums}
+  .st{width:26px;height:26px;border-radius:7px;border:1px solid #33404f;background:#2b3644;color:#dbe6f2;font-size:15px;line-height:1;cursor:pointer}
+  .st:active{transform:scale(.94)}
+  #hud.off .fields{opacity:.45;pointer-events:none}
   .blk{position:absolute;border:2px dashed #58a6ff;background:rgba(88,166,255,.10);border-radius:4px;display:flex;align-items:flex-start;justify-content:flex-start;cursor:move;user-select:none;touch-action:none}
   .blk .lb{font-size:11px;line-height:1;padding:3px 5px;background:#58a6ff;color:#08121e;border-radius:0 0 4px 0;font-weight:700;white-space:nowrap;pointer-events:none;max-width:100%;overflow:hidden}
   .blk.sel{border-color:#ffd166;background:rgba(255,209,102,.16)}
@@ -55,7 +64,16 @@
   <button class="tb" id="bHelp" title="مساعدة">!</button>
 </header>
 <div id="stageWrap"><div id="stage"></div></div>
-<div id="hud"><span>الكارت <b>1030 × 1500</b></span><span class="sep"></span><span id="hudSel">اختار بلوك عشان تشوف أرقامه</span></div>
+<div id="hud">
+  <span class="carddim">الكارت <b>1030 × 1500</b></span><span class="sep"></span>
+  <span id="hudName" class="hname">اختار بلوك</span>
+  <span class="fields" id="hudFields">
+    <span class="fld"><label>X</label><button class="st" data-f="x" data-d="-1">−</button><input type="number" id="fX" step="1"><button class="st" data-f="x" data-d="1">+</button></span>
+    <span class="fld"><label>Y</label><button class="st" data-f="y" data-d="-1">−</button><input type="number" id="fY" step="1"><button class="st" data-f="y" data-d="1">+</button></span>
+    <span class="fld"><label>العرض</label><button class="st" data-f="w" data-d="-1">−</button><input type="number" id="fW" step="1"><button class="st" data-f="w" data-d="1">+</button></span>
+    <span class="fld"><label>الطول</label><button class="st" data-f="h" data-d="-1">−</button><input type="number" id="fH" step="1"><button class="st" data-f="h" data-d="1">+</button></span>
+  </span>
+</div>
 <div id="menu"></div>
 <div id="help"><div class="card">
   <h2>إزاي تستخدم المحرر</h2>
@@ -79,8 +97,18 @@
     {k:'typerow', n:'سطر النوع',    d:{x:70,y:1075,w:890,h:72}},
     {k:'textbox', n:'صندوق النص',   d:{x:62,y:1160,w:906,h:170}},
     {k:'stats',   n:'سطر الإحصاءات',d:{x:450,y:1356,w:516,h:66}},
-    {k:'plain',   n:'بلوك فاضي',    d:{x:400,y:700,w:230,h:150}}
+    {k:'plain',   n:'بلوك فاضي',    d:{x:400,y:700,w:230,h:150}},
+    {k:'race',    n:'أيقونة نوع الوحش', d:{x:69,y:1075,w:72,h:72}},
+    {k:'attr',    n:'أيقونة السمة',     d:{x:894,y:1075,w:72,h:72}},
+    {k:'extra',   n:'أيقونة النوع الإضافي', d:{x:494,y:1356,w:72,h:72}},
+    {k:'atk',     n:'رقم ATK',         d:{x:570,y:1356,w:126,h:66}},
+    {k:'sword',   n:'السيف',           d:{x:696,y:1356,w:66,h:66}},
+    {k:'def',     n:'رقم DEF',         d:{x:762,y:1356,w:126,h:66}},
+    {k:'shield',  n:'الدرع',           d:{x:894,y:1356,w:66,h:66}}
   ];
+  for (var si = 1; si <= 12; si++) {
+    TYPES.push({k:'star'+si, n:'نجمة ' + si, d:{x:299 + (si-1)*54, y:1075, w:54, h:54}});
+  }
   var stage = document.getElementById('stage'), menu = document.getElementById('menu');
   var help = document.getElementById('help'), toast = document.getElementById('toast');
   var state = {};   /* id -> {type,x,y,w,h} */
@@ -157,11 +185,42 @@
     hudShow(b);
   }
   function hudShow(b){
-    var el = document.getElementById('hudSel');
-    if (!el) return;
-    if (!b) { el.textContent = 'اختار بلوك عشان تشوف أرقامه'; return; }
-    el.innerHTML = typeOf(b.type).n + ' — X <b>' + Math.round(b.x) + '</b> · Y <b>' + Math.round(b.y) +
-                   '</b> · العرض <b>' + Math.round(b.w) + '</b> · الطول <b>' + Math.round(b.h) + '</b>';
+    var hud = document.getElementById('hud'), nm = document.getElementById('hudName');
+    if (!hud) return;
+    if (!b) { nm.textContent = 'اختار بلوك'; hud.classList.add('off'); return; }
+    hud.classList.remove('off');
+    nm.textContent = typeOf(b.type).n;
+    var fx = document.getElementById('fX'), fy = document.getElementById('fY'),
+        fw = document.getElementById('fW'), fh = document.getElementById('fH');
+    if (document.activeElement !== fx) fx.value = Math.round(b.x);
+    if (document.activeElement !== fy) fy.value = Math.round(b.y);
+    if (document.activeElement !== fw) fw.value = Math.round(b.w);
+    if (document.activeElement !== fh) fh.value = Math.round(b.h);
+  }
+  function applyField(f, v){
+    var b = state[sel]; if (!b) return;
+    v = Math.round(+v || 0);
+    if (f === 'x') b.x = clamp(v, 0, W - b.w);
+    if (f === 'y') b.y = clamp(v, 0, H - b.h);
+    if (f === 'w') b.w = clamp(v, 40, W - b.x);
+    if (f === 'h') b.h = clamp(v, 40, H - b.y);
+    refresh(b);
+  }
+  function bindFields(){
+    ['x','y','w','h'].forEach(function(f){
+      var el = document.getElementById('f' + f.toUpperCase());
+      el.addEventListener('change', function(){ applyField(f, el.value); });
+      el.addEventListener('input', function(){ if (el.value !== '') applyField(f, el.value); });
+    });
+    document.querySelectorAll('.st').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var f = btn.dataset.f, d = +btn.dataset.d, b = state[sel];
+        if (!b) return;
+        var el = document.getElementById('f' + f.toUpperCase());
+        applyField(f, (+el.value || 0) + d);
+        hudShow(b);
+      });
+    });
   }
 
   var drag = null;
@@ -244,7 +303,7 @@
   window.addEventListener('keydown', function(e){ if (e.key === 'Delete' || e.key === 'Backspace') { if (sel) { e.preventDefault(); delSel(); } } });
   window.addEventListener('resize', fit);
 
-  load(); fit();
+  load(); fit(); bindFields(); hudShow(null);
 })();
 </script>
 </body>
