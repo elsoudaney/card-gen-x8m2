@@ -741,7 +741,7 @@ button.ghost svg{width:17px;height:17px}
     var mon = isMonster(st.type);
     var ref = mon ? TL.mbox : TL.box;
     var d = TL.iconD;
-    var cy = (995 + ref[1]) / 2;      /* نص المسافة بين إطار الصورة وخانة النص */
+    var cy = (995 + ref[1]) / 2 + 6;  /* نص المسافة + نزلة بسيطة */
     var edgeX = ref[2] - 10;
     if (mon) {
       edgeX = (GEOM.attr.fx - GEOM.attr.fd / 2) * W - 16;
@@ -974,7 +974,7 @@ button.ghost svg{width:17px;height:17px}
     if (!n || n < 1) return;
     n = Math.min(12, n);
     var ref = TL.mbox;
-    var cy = (995 + ref[1]) / 2;      /* نص المسافة بين إطار الصورة وخانة النص */
+    var cy = (995 + ref[1]) / 2 + 6;  /* نص المسافة + نزلة بسيطة */
     var s = 48, gap = s * 0.14, step = s + gap;
     var left = ref[0] + 12;
     var rightLimit = (GEOM.attr.fx - GEOM.attr.fd / 2) * W - 24;
@@ -1088,7 +1088,7 @@ button.ghost svg{width:17px;height:17px}
 
   var STAT = {
     padL: 0.075, padR: 0.075, gap: 0.060,  /* هوامش داخل الصندوق كنسبة من ارتفاعه */
-    iconH: 66, iconGap: 16, boxH: 66,     /* ارتفاع الصندوق = ارتفاع أيقونة السيف/الدرع */
+    iconH: 66, iconGap: 16, boxH: 66, rowTop: 1396, midGap: 132,  /* الصناديق تحت، جنب بعض على اليمين */
     numH: 0.488, capK: 0.729,              /* الرقم 85px على ارتفاع صندوق 127px */
     boxShift: 0,                           /* الصناديق في مكانها المطبوع */
     mx: 5, my0: 4, my1: 6, cap: 20          /* حدود الصندوق المطبوع في بكسلات الإطار */
@@ -1141,8 +1141,8 @@ button.ghost svg{width:17px;height:17px}
     return {
       sx: sx, sy: sy, border: border, padL: padL, padR: padR, gap: gap,
       iconH: iconH, iconGap: iconGap,
-      bA: [leftA, (boxA[1] + boxA[3]) / 2 - boxH / 2, leftA + newW, (boxA[1] + boxA[3]) / 2 + boxH / 2],
-      bD: [rightD - newW, (boxD[1] + boxD[3]) / 2 - boxH / 2, rightD, (boxD[1] + boxD[3]) / 2 + boxH / 2],
+      bA: [rightD - STAT.midGap - newW * 2, STAT.rowTop, rightD - STAT.midGap - newW, STAT.rowTop + boxH],
+      bD: [rightD - newW, STAT.rowTop, rightD, STAT.rowTop + boxH],
       origA: boxA, origD: boxD
     };
   }
@@ -1152,10 +1152,10 @@ button.ghost svg{width:17px;height:17px}
     var g = statGeom(ctx, m);
     var sx = g.sx, sy = g.sy;
     /* مسحة واحدة مستمرة على عرض الشريط: تشيل الصندوقين المطبوعين بحدودهم */
-    var ux0 = Math.min(g.origA[0], g.origD[0]) - 26;
-    var ux1 = Math.max(g.origA[2], g.origD[2]) + 26;
-    var uy0 = Math.min(g.origA[1], g.origD[1]) - 22;
-    var uy1 = Math.max(g.origA[3], g.origD[3]) + 26;
+    var ux0 = Math.min(g.origA[0], g.bA[0]) - 26;
+    var ux1 = Math.max(g.origD[2], g.bD[2]) + 26;
+    var uy0 = Math.min(g.origA[1], g.bA[1]) - 22;
+    var uy1 = Math.max(g.origA[3], g.bA[3]) + 26;
     patchBar(ctx, m, ux0 / sx, ux1 / sx, uy0 / sy, uy1 / sy, sx, sy, true);
     drawStatBox(ctx, m, sx, sy, g.origA, g.bA, true);
     drawStatBox(ctx, m, sx, sy, g.origD, g.bD, true);
@@ -1211,17 +1211,32 @@ button.ghost svg{width:17px;height:17px}
     var px = framePixels(m.img);
     var x0 = x0f * sx, wid = (x1f - x0f) * sx;
     var y0 = fy0 * sy, hgt = (fy1 - fy0) * sy;
-    var sa = wide ? 40 : x0f - 2, sb = wide ? 120 : x1f + 2;
+    if (wide) {
+      /* إعادة بناء الشريط صفّاً صفّاً: لكل صف بناخد لون الشريط من برّه المسحة
+         على اليمين والشمال وبنعمل بينهم تدرّج أفقي — فالظل والتدرّج بيفضلوا زي الأصل */
+      var step = 2;
+      for (var yy = 0; yy < hgt; yy += step) {
+        var fy = (y0 + yy) / sy;
+        var cL = barColor(px, x0f - 5, fy), cR = barColor(px, x1f + 5, fy);
+        var g = ctx.createLinearGradient(x0, 0, x0 + wid, 0);
+        g.addColorStop(0, 'rgb(' + cL[0] + ',' + cL[1] + ',' + cL[2] + ')');
+        g.addColorStop(1, 'rgb(' + cR[0] + ',' + cR[1] + ',' + cR[2] + ')');
+        ctx.fillStyle = g;
+        ctx.fillRect(x0, y0 + yy, wid, step + 0.6);
+      }
+      return;
+    }
+    var sa = x0f - 2, sb = x1f + 2;
     var cT = avgBar(px, sa, sb, fy0 + 2), cB = avgBar(px, sa, sb, fy1 - 2);
     var gv = ctx.createLinearGradient(0, y0, 0, y0 + hgt);
     gv.addColorStop(0, 'rgb(' + cT[0] + ',' + cT[1] + ',' + cT[2] + ')');
     gv.addColorStop(1, 'rgb(' + cB[0] + ',' + cB[1] + ',' + cB[2] + ')');
     ctx.fillStyle = gv;
     ctx.fillRect(x0, y0, wid, hgt);
-    var cL = avgBar(px, x0f, x0f + 6, fy0 + 2), cR = avgBar(px, x1f - 6, x1f, fy0 + 2);
+    var cL2 = avgBar(px, x0f, x0f + 6, fy0 + 2), cR2 = avgBar(px, x1f - 6, x1f, fy0 + 2);
     var gh = ctx.createLinearGradient(x0, 0, x0 + wid, 0);
-    gh.addColorStop(0, 'rgba(' + cL[0] + ',' + cL[1] + ',' + cL[2] + ',0.45)');
-    gh.addColorStop(1, 'rgba(' + cR[0] + ',' + cR[1] + ',' + cR[2] + ',0.45)');
+    gh.addColorStop(0, 'rgba(' + cL2[0] + ',' + cL2[1] + ',' + cL2[2] + ',0.45)');
+    gh.addColorStop(1, 'rgba(' + cR2[0] + ',' + cR2[1] + ',' + cR2[2] + ',0.45)');
     ctx.fillStyle = gh;
     ctx.fillRect(x0, y0, wid, hgt);
   }
