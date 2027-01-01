@@ -280,6 +280,11 @@ button.ghost svg{width:17px;height:17px}
           <select id="race"></select>
         </div>
 
+        <div class="field" id="extraField">
+          <label class="lbl" for="extra">نوع إضافي</label>
+          <select id="extra"></select>
+        </div>
+
         <div class="field">
           <span class="lbl">الصورة</span>
           <div class="drop" id="drop" tabindex="0" role="button">
@@ -399,7 +404,7 @@ button.ghost svg{width:17px;height:17px}
   /* ---------------- إطارات ---------------- */
   var frameImgs = {}, iconImgs = {}, frameReady = false;
   var subImgs = {}, raceImgs = {};
-  var starImg = new Image(); starImg.src = 'star.svg';   /* نجمة المستخدم */
+  var starImg = new Image(); starImg.src = 'star.png';   /* نجمة المستخدم */
   function loadFrames() {
     var jobs = [];
     Object.keys(FRAMES).forEach(function (k) {
@@ -609,8 +614,8 @@ button.ghost svg{width:17px;height:17px}
     top: 1000,            /* أول الشريط السفلي */
     size: 34,             /* 40% أصغر من 55px */
     iconD: 66,     /* أكبر 50% */
-    box: [117, 1108, 920, 1424],        /* خانة النص للسحر/الفخ (شاملة الحد) */
-    mbox: [117, 1105, 920, 1218],       /* خانة النص للوحوش */
+    box: [62, 1108, 966, 1424],         /* خانة النص للسحر/الفخ (شاملة الحد) */
+    mbox: [62, 1105, 966, 1330],        /* خانة النص للوحوش: تملأ الفراغ لحد صف القوى */
     cap: 26
   };
 
@@ -734,6 +739,91 @@ button.ghost svg{width:17px;height:17px}
     ctx.fillRect(inner[0], inner[1], iw, Math.max(1, ih * 0.012));
   }
 
+  /* ---------------- أيقونات الأنواع الإضافية (Tuner / Spirit / Gemini / Toon / Union / Flip) ----------------
+     بادج دائري بحرف معدني ورمز أبيض بحبر غامق — نفس لغة السيف والدرع. */
+  var EXTRA_STYLE = {
+    Tuner: { a: '#46e884', b: '#0a5f2b' },
+    Spirit: { a: '#8ff2e6', b: '#0a5f66' },
+    Gemini: { a: '#d2a8fa', b: '#43207a' },
+    Toon: { a: '#ffa3d4', b: '#871b56' },
+    Union: { a: '#9ecbff', b: '#17397c' },
+    Flip: { a: '#ffd57f', b: '#7f4304' }
+  };
+
+  function extraGlyph(ctx, key, r) {
+    ctx.beginPath();
+    if (key === 'Tuner') {
+      ctx.moveTo(-r * 0.36, -r * 0.52);
+      ctx.lineTo(-r * 0.36, -r * 0.08);
+      ctx.quadraticCurveTo(-r * 0.36, r * 0.16, -r * 0.12, r * 0.16);
+      ctx.moveTo(r * 0.36, -r * 0.52);
+      ctx.lineTo(r * 0.36, -r * 0.08);
+      ctx.quadraticCurveTo(r * 0.36, r * 0.16, r * 0.12, r * 0.16);
+      ctx.moveTo(0, r * 0.16);
+      ctx.lineTo(0, r * 0.54);
+    } else if (key === 'Spirit') {
+      ctx.moveTo(0, -r * 0.58);
+      ctx.bezierCurveTo(r * 0.36, -r * 0.14, r * 0.42, r * 0.20, 0, r * 0.54);
+      ctx.bezierCurveTo(-r * 0.42, r * 0.20, -r * 0.36, -r * 0.14, 0, -r * 0.58);
+    } else if (key === 'Gemini') {
+      ctx.moveTo(-r * 0.28, -r * 0.50); ctx.lineTo(-r * 0.28, r * 0.50);
+      ctx.moveTo(r * 0.28, -r * 0.50); ctx.lineTo(r * 0.28, r * 0.50);
+      ctx.moveTo(-r * 0.46, -r * 0.42); ctx.lineTo(r * 0.46, -r * 0.42);
+      ctx.moveTo(-r * 0.46, r * 0.42); ctx.lineTo(r * 0.46, r * 0.42);
+    } else if (key === 'Toon') {
+      for (var i = 0; i < 10; i++) {
+        var ang = -Math.PI / 2 + i * Math.PI / 5, rad = (i % 2) ? r * 0.24 : r * 0.58;
+        if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+      }
+      ctx.closePath();
+    } else if (key === 'Union') {
+      ctx.arc(-r * 0.17, 0, r * 0.26, 0, Math.PI * 2);
+      ctx.moveTo(r * 0.43, 0);
+      ctx.arc(r * 0.17, 0, r * 0.26, 0, Math.PI * 2);
+    } else if (key === 'Flip') {
+      ctx.arc(0, 0, r * 0.44, -Math.PI * 0.30, Math.PI * 1.30);
+      var ax = Math.cos(Math.PI * 1.30) * r * 0.44, ay = Math.sin(Math.PI * 1.30) * r * 0.44;
+      ctx.moveTo(ax - r * 0.20, ay - r * 0.04);
+      ctx.lineTo(ax + r * 0.16, ay - r * 0.12);
+      ctx.lineTo(ax + r * 0.04, ay + r * 0.22);
+      ctx.closePath();
+    }
+  }
+
+  function drawExtraIcon(ctx, x, cy, d, key) {
+    var s = EXTRA_STYLE[key];
+    if (!s) return;
+    var r = d / 2, cx = x + r;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.96, 0, Math.PI * 2);
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = d * 0.12; ctx.shadowOffsetY = d * 0.05;
+    var g = ctx.createRadialGradient(cx - r * 0.34, cy - r * 0.44, r * 0.10, cx, cy, r);
+    g.addColorStop(0, s.a); g.addColorStop(.62, s.b); g.addColorStop(1, '#0d1a22');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.restore();
+    /* حرف معدني */
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.90, 0, Math.PI * 2);
+    var ring = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    ring.addColorStop(0, '#ffffff'); ring.addColorStop(.34, '#d3dce6');
+    ring.addColorStop(.62, '#7b8794'); ring.addColorStop(1, '#2b333c');
+    ctx.strokeStyle = ring; ctx.lineWidth = d * 0.13; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.985, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(8,14,20,.92)'; ctx.lineWidth = Math.max(1.6, d * 0.05); ctx.stroke();
+    /* الرمز */
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    var lw = r * 0.30;
+    extraGlyph(ctx, key, r);
+    ctx.strokeStyle = 'rgba(5,10,16,.88)'; ctx.lineWidth = lw + Math.max(2.6, r * 0.18); ctx.stroke();
+    extraGlyph(ctx, key, r);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = lw; ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+  }
+
   /* سطر النوع + أيقونته في أول الشريط السفلي */
   function drawTypeLine(ctx, st, m) {
     /* مفيش نص على سطر النوع: لوجو نوع الكارت (سحر/فخ) أو أيقونة نوع الوحش،
@@ -745,10 +835,18 @@ button.ghost svg{width:17px;height:17px}
     var edgeX = ref[2] - 10;
     if (mon) {
       edgeX = (GEOM.attr.fx - GEOM.attr.fd / 2) * W - 16;
+      /* سطر النوع بيشيل تلات أيقونات: نوع إضافي (Tuner/Spirit/Gemini/Toon/Union/Flip)
+         على الشمال، وبعده نوع الوحش، وبعده دايرة السمة — كلهم بنفس الحجم
+         وبمسافة واحدة، وبيزحلقوا شمال سوا لما الأيقونة التالتة تظهر */
+      var gp = d * 0.22;
+      var hasEx = !!(st.extra && EXTRA_STYLE[st.extra]);
+      var raceX = edgeX - d;
       var ri = raceImgs[st.race];
       if (ri && ri.complete && ri.naturalWidth) {
-        ctx.drawImage(ri, edgeX - d, cy - d / 2, d, d);
+        ctx.drawImage(ri, raceX, cy - d / 2, d, d);
       }
+      /* الأيقونة التالتة بتزيد على شمال نوع الوحش — نوع الوحش والسمة مش بيتحركوا */
+      if (hasEx) drawExtraIcon(ctx, raceX - gp - d, cy, d, st.extra);
     } else {
       var ii = iconImgs[st.type];
       if (ii && ii.complete && ii.naturalWidth) {
@@ -977,7 +1075,10 @@ button.ghost svg{width:17px;height:17px}
     var cy = (995 + ref[1]) / 2 + 14;  /* نزلة أكتر عن إطار الصورة */
     var s = 48, gap = s * 0.14, step = s + gap;
     var left = ref[0] + 12;
-    var rightLimit = (GEOM.attr.fx - GEOM.attr.fd / 2) * W - 24;
+    /* آخر حد للنجوم: أول أيقونة في سطر النوع (وبتتحسب الأيقونة التالتة لو موجودة) */
+    var iconLeft = (GEOM.attr.fx - GEOM.attr.fd / 2) * W - 16 - TL.iconD;
+    if (st.extra && EXTRA_STYLE[st.extra]) iconLeft -= (TL.iconD + TL.iconD * 0.22);   /* يسار أيقونة النوع الإضافي */
+    var rightLimit = iconLeft - 22;
     if (left + n * step > rightLimit) { step = (rightLimit - left) / n; s = step * 0.88; }
     for (var i = 0; i < n; i++) {
       var x = left + i * step;
@@ -1138,11 +1239,15 @@ button.ghost svg{width:17px;height:17px}
     /* الصندوق الجديد بيلزق في الحد الخارجي للصندوق المطبوع (ATK شمال، DEF يمين)
        وبيتقلّص من الناحية الداخلية، فمفيش فاضل على البرّه خالص */
     var leftA = boxA[0] - border, rightD = boxD[2] + border;
+    /* الدرع برّه الصندوقين على أقصى اليمين، فبنزحلق الصندوقين شمال بمقدار
+       عرض الدرع + المسافة — والسيف بيفضل في الفراغ بين ATK و DEF */
+    var shW = STAT.iconH * 0.94 * 0.90;
+    var endD = rightD - (STAT.iconGap + shW);
     return {
       sx: sx, sy: sy, border: border, padL: padL, padR: padR, gap: gap,
       iconH: iconH, iconGap: iconGap,
-      bA: [rightD - STAT.midGap - newW * 2, STAT.rowTop, rightD - STAT.midGap - newW, STAT.rowTop + boxH],
-      bD: [rightD - newW, STAT.rowTop, rightD, STAT.rowTop + boxH],
+      bA: [endD - STAT.midGap - newW * 2, STAT.rowTop, endD - STAT.midGap - newW, STAT.rowTop + boxH],
+      bD: [endD - newW, STAT.rowTop, endD, STAT.rowTop + boxH],
       origA: boxA, origD: boxD
     };
   }
@@ -1270,8 +1375,9 @@ button.ghost svg{width:17px;height:17px}
     /* الأيقونة برّه الصندوق على يمينه، متمركزة رأسيًا */
     /* الأيقونة برّه الصندوق بنفس المسافة للاتنين: السيف والدرع */
     var hS = (kind === 'sword') ? g.iconH * 1.10 : g.iconH * 0.94;
-    var wI = (kind === 'sword') ? hS * 0.60 : hS * 0.84;
-    var icx = (kind === 'sword') ? (box[2] + g.iconGap + wI / 2) : (box[0] - g.iconGap - wI / 2);
+    var wI = (kind === 'sword') ? hS * 0.56 : hS * 0.90;
+    /* الاتنين على يمين صندوقهم: السيف بين ATK و DEF، والدرع بعد DEF */
+    var icx = box[2] + g.iconGap + wI / 2;
     if (kind === 'sword') drawSwordIcon(ctx, icx, cy, hS);
     else drawShieldIcon(ctx, icx, cy, hS);
 
@@ -1305,110 +1411,219 @@ button.ghost svg{width:17px;height:17px}
     ctx.restore();
   }
 
-  /* سيف حديث: نصل بسيط بلمعة فولاذية، واقي ذهبي، مقبض غامق، قبضة ذهبية */
+  /* ---------------- أيقونات السيف والدرع: ستايل أنمي مجسّم ----------------
+     حدود حبرية سميكة، حزم ظل قوية (cel shading)، لمعة بيضاء حادة، وتدرّجات
+     كروية على الذهب — عشان تقرأ فورًا بحجم الكارت وتحسّ إنها مجسّمة. */
+
   function drawSwordIcon(ctx, cx, cy, h) {
-    /* سيف جديد: حد غامق سميك + تدرّج فولاذي عالي التباين + مقبض ووصلة ذهبية */
     ctx.save();
     ctx.translate(cx, cy);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    var ink = Math.max(2, h * 0.055);
-    ctx.shadowColor = 'rgba(30,18,2,.45)'; ctx.shadowBlur = h * 0.12; ctx.shadowOffsetY = h * 0.04;
-    var bw = h * 0.205, gy = h * 0.14, tip = -h * 0.50;
+    var ink = Math.max(2, h * 0.070);
+    var bw = h * 0.215, gy = h * 0.10, tip = -h * 0.50, sh = h * 0.16;
+
+    /* النصل: وشّين — شمال فاتح بلمعة، يمين غامق */
     ctx.beginPath();
     ctx.moveTo(0, tip);
-    ctx.lineTo(bw, tip + h * 0.16);
+    ctx.lineTo(bw, tip + sh);
     ctx.lineTo(bw, gy);
     ctx.lineTo(-bw, gy);
-    ctx.lineTo(-bw, tip + h * 0.16);
+    ctx.lineTo(-bw, tip + sh);
     ctx.closePath();
+    ctx.save();
+    ctx.shadowColor = 'rgba(48,28,0,.55)'; ctx.shadowBlur = h * 0.16; ctx.shadowOffsetY = h * 0.055;
     var bg = ctx.createLinearGradient(-bw, 0, bw, 0);
-    bg.addColorStop(0, '#38434f'); bg.addColorStop(.26, '#dbe6f2');
-    bg.addColorStop(.48, '#ffffff'); bg.addColorStop(.72, '#9aabbd'); bg.addColorStop(1, '#242d36');
+    bg.addColorStop(0, '#16202a');
+    bg.addColorStop(.18, '#4b5d70');
+    bg.addColorStop(.38, '#cfe0f1');
+    bg.addColorStop(.50, '#ffffff');
+    bg.addColorStop(.58, '#eef7ff');
+    bg.addColorStop(.76, '#93a7bc');
+    bg.addColorStop(.90, '#3c4a58');
+    bg.addColorStop(1, '#171f28');
     ctx.fillStyle = bg; ctx.fill();
-    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-    ctx.strokeStyle = '#151c24'; ctx.lineWidth = ink; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, tip + h * 0.03); ctx.lineTo(0, gy);
-    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = Math.max(1.5, h * 0.032); ctx.stroke();
-    var gd = ctx.createLinearGradient(0, gy, 0, gy + h * 0.13);
-    gd.addColorStop(0, '#ffeaa8'); gd.addColorStop(.45, '#e2ab3e'); gd.addColorStop(1, '#7f5210');
-    rr(ctx, -h * 0.33, gy, h * 0.66, h * 0.13, h * 0.05);
+    ctx.restore();
+    ctx.strokeStyle = '#0c1219'; ctx.lineWidth = ink; ctx.stroke();
+
+    /* تفاصيل جوّه النصل */
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, tip);
+    ctx.lineTo(bw, tip + sh);
+    ctx.lineTo(bw, gy);
+    ctx.lineTo(-bw, gy);
+    ctx.lineTo(-bw, tip + sh);
+    ctx.closePath(); ctx.clip();
+    var rg = ctx.createLinearGradient(bw * 0.02, 0, bw, 0);
+    rg.addColorStop(0, 'rgba(10,17,24,.60)');
+    rg.addColorStop(.5, 'rgba(10,17,24,.16)');
+    rg.addColorStop(1, 'rgba(10,17,24,0)');
+    ctx.fillStyle = rg; ctx.fillRect(bw * 0.02, tip, bw, h);
+    ctx.beginPath();
+    ctx.moveTo(-bw * 0.26, tip + sh * 1.05);
+    ctx.lineTo(-bw * 0.06, tip + sh * 1.05);
+    ctx.lineTo(-bw * 0.24, gy);
+    ctx.lineTo(-bw * 0.46, gy);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-bw * 0.62, tip + sh * 1.25);
+    ctx.lineTo(-bw * 0.46, tip + sh * 1.25);
+    ctx.lineTo(-bw * 0.62, gy);
+    ctx.lineTo(-bw * 0.78, gy);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fill();
+    ctx.restore();
+
+    /* الواقي الذهبي */
+    var gw = h * 0.74, gh = h * 0.150;
+    ctx.save();
+    ctx.shadowColor = 'rgba(48,28,0,.5)'; ctx.shadowBlur = h * 0.10; ctx.shadowOffsetY = h * 0.035;
+    rr(ctx, -gw / 2, gy, gw, gh, gh * 0.44);
+    var gd = ctx.createLinearGradient(0, gy, 0, gy + gh);
+    gd.addColorStop(0, '#fffbe0');
+    gd.addColorStop(.24, '#ffdd8a');
+    gd.addColorStop(.48, '#eeb53c');
+    gd.addColorStop(.72, '#b97e13');
+    gd.addColorStop(1, '#5d3b05');
     ctx.fillStyle = gd; ctx.fill();
-    ctx.strokeStyle = '#241802'; ctx.lineWidth = ink * 0.85; ctx.stroke();
-    var gripH = h * 0.20;
-    rr(ctx, -h * 0.085, gy + h * 0.13, h * 0.17, gripH, h * 0.04);
-    var gp = ctx.createLinearGradient(-h * 0.085, 0, h * 0.085, 0);
-    gp.addColorStop(0, '#1b2129'); gp.addColorStop(.42, '#66768a'); gp.addColorStop(1, '#11161c');
+    ctx.restore();
+    ctx.strokeStyle = '#2b1a02'; ctx.lineWidth = ink * 0.82; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-gw * 0.34, gy + gh * 0.26);
+    ctx.lineTo(gw * 0.28, gy + gh * 0.26);
+    ctx.strokeStyle = 'rgba(255,255,255,.92)';
+    ctx.lineWidth = Math.max(1.4, h * 0.030); ctx.stroke();
+    /* طرفي الواقي */
+    var er = gh * 0.60;
+    [-gw / 2, gw / 2].forEach(function (ex) {
+      ctx.beginPath(); ctx.arc(ex, gy + gh * 0.5, er, 0, Math.PI * 2);
+      var eg = ctx.createRadialGradient(ex - er * 0.35, gy + gh * 0.5 - er * 0.4, er * 0.1, ex, gy + gh * 0.5, er);
+      eg.addColorStop(0, '#fffbe6'); eg.addColorStop(.45, '#f0bd45'); eg.addColorStop(1, '#7d4f08');
+      ctx.fillStyle = eg; ctx.fill();
+      ctx.strokeStyle = '#2b1a02'; ctx.lineWidth = ink * 0.62; ctx.stroke();
+    });
+
+    /* المقبض */
+    var grh = h * 0.20, grw = h * 0.20, gy2 = gy + gh;
+    rr(ctx, -grw / 2, gy2, grw, grh, h * 0.040);
+    var gp = ctx.createLinearGradient(-grw / 2, 0, grw / 2, 0);
+    gp.addColorStop(0, '#080c11');
+    gp.addColorStop(.22, '#2c353f');
+    gp.addColorStop(.46, '#67788a');
+    gp.addColorStop(.62, '#3a4553');
+    gp.addColorStop(1, '#06090d');
     ctx.fillStyle = gp; ctx.fill();
-    ctx.strokeStyle = '#0d1116'; ctx.lineWidth = ink * 0.6; ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, gy + h * 0.13 + gripH + h * 0.048, h * 0.058, 0, Math.PI * 2);
-    ctx.fillStyle = gd; ctx.fill();
-    ctx.strokeStyle = '#241802'; ctx.lineWidth = ink * 0.7; ctx.stroke();
+    ctx.strokeStyle = '#05080b'; ctx.lineWidth = ink * 0.62; ctx.stroke();
+    for (var k = 0; k < 2; k++) {
+      var ly = gy2 + grh * (0.30 + k * 0.36);
+      ctx.beginPath(); ctx.moveTo(-grw * 0.42, ly); ctx.lineTo(grw * 0.42, ly);
+      ctx.strokeStyle = 'rgba(255,214,120,.95)';
+      ctx.lineWidth = Math.max(1.2, h * 0.026); ctx.stroke();
+    }
+
+    /* رأس المقبض: كورة ذهبية */
+    var pr = h * 0.070, py = gy2 + grh + pr * 0.85;
+    ctx.beginPath(); ctx.arc(0, py, pr, 0, Math.PI * 2);
+    var pg = ctx.createRadialGradient(-pr * 0.34, py - pr * 0.38, pr * 0.08, 0, py, pr);
+    pg.addColorStop(0, '#ffffff');
+    pg.addColorStop(.30, '#ffe9a4');
+    pg.addColorStop(.65, '#dfa32c');
+    pg.addColorStop(1, '#6d4406');
+    ctx.fillStyle = pg; ctx.fill();
+    ctx.strokeStyle = '#2b1a02'; ctx.lineWidth = ink * 0.60; ctx.stroke();
     ctx.restore();
   }
 
   function shieldPath(ctx, w, h) {
-    var x = w / 2, top = -h * 0.36, side = h * 0.04, bot = h * 0.50;
-    var r = Math.min(w, h) * 0.12;
+    var x = w / 2, top = -h * 0.38, side = h * 0.04, bot = h * 0.50;
+    var r = Math.min(w, h) * 0.13;
     ctx.beginPath();
     ctx.moveTo(-x + r, top);
     ctx.lineTo(x - r, top);
     ctx.quadraticCurveTo(x, top, x, top + r);
     ctx.lineTo(x, side);
-    ctx.quadraticCurveTo(x, bot - h * 0.17, 0, bot);
-    ctx.quadraticCurveTo(-x, bot - h * 0.17, -x, side);
+    ctx.quadraticCurveTo(x, bot - h * 0.18, 0, bot);
+    ctx.quadraticCurveTo(-x, bot - h * 0.18, -x, side);
     ctx.lineTo(-x, top + r);
     ctx.quadraticCurveTo(-x, top, -x + r, top);
     ctx.closePath();
   }
 
-  /* درع حديث: بادج بسيط بتدرّج فولاذي وخط ذهبي رفيع من جوه */
   function drawShieldIcon(ctx, cx, cy, h) {
-    /* درع جديد: حد غامق سميك + وش فولاذي متباين + شريط ذهبي + لمعة قوية */
-    var w = h * 0.86;
+    var w = h * 0.90;
     ctx.save();
-    ctx.translate(cx, cy - h * 0.06);
+    ctx.translate(cx, cy - h * 0.05);
     ctx.lineJoin = 'round';
-    var ink = Math.max(2, h * 0.06);
-    ctx.shadowColor = 'rgba(30,18,2,.45)'; ctx.shadowBlur = h * 0.12; ctx.shadowOffsetY = h * 0.04;
+    var ink = Math.max(2, h * 0.072);
+
+    /* الحرف الفولاذي */
     shieldPath(ctx, w, h);
-    var rim = ctx.createLinearGradient(-w / 2, -h * 0.36, w / 2, h * 0.50);
-    rim.addColorStop(0, '#e6eef7'); rim.addColorStop(.5, '#8b9aac'); rim.addColorStop(1, '#333d48');
+    ctx.save();
+    ctx.shadowColor = 'rgba(48,28,0,.55)'; ctx.shadowBlur = h * 0.16; ctx.shadowOffsetY = h * 0.055;
+    var rim = ctx.createLinearGradient(-w / 2, -h * 0.38, w / 2, h * 0.50);
+    rim.addColorStop(0, '#ffffff');
+    rim.addColorStop(.22, '#dce8f4');
+    rim.addColorStop(.45, '#9fb0c2');
+    rim.addColorStop(.68, '#5d6d7e');
+    rim.addColorStop(.86, '#39434e');
+    rim.addColorStop(1, '#222a33');
     ctx.fillStyle = rim; ctx.fill();
-    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-    ctx.strokeStyle = '#141a22'; ctx.lineWidth = ink; ctx.stroke();
-    /* الوش الداخلي */
+    ctx.restore();
+    ctx.strokeStyle = '#0c1219'; ctx.lineWidth = ink; ctx.stroke();
+
+    /* وش الدرع الداخلي (مجسّم لأعلى-شمال) */
     ctx.save();
-    ctx.translate(0, h * 0.05); ctx.scale(0.74, 0.74); ctx.translate(0, -h * 0.05);
+    ctx.translate(0, h * 0.045); ctx.scale(0.70, 0.70); ctx.translate(0, -h * 0.045);
     shieldPath(ctx, w, h);
-    var f = ctx.createLinearGradient(-w * 0.30, -h * 0.34, w * 0.30, h * 0.46);
-    f.addColorStop(0, '#ffffff'); f.addColorStop(.32, '#c8d5e4');
-    f.addColorStop(.72, '#78889a'); f.addColorStop(1, '#404c59');
+    var f = ctx.createRadialGradient(-w * 0.16, -h * 0.20, h * 0.04, 0, h * 0.06, h * 0.62);
+    f.addColorStop(0, '#ffffff');
+    f.addColorStop(.28, '#e6f0fb');
+    f.addColorStop(.50, '#a9bccf');
+    f.addColorStop(.74, '#6b7d90');
+    f.addColorStop(1, '#333d49');
     ctx.fillStyle = f; ctx.fill();
-    ctx.strokeStyle = 'rgba(16,22,29,.8)'; ctx.lineWidth = ink * 0.5; ctx.stroke();
+    ctx.strokeStyle = 'rgba(10,16,22,.85)'; ctx.lineWidth = ink * 0.55; ctx.stroke();
     ctx.restore();
-    /* شريط ذهبي رأسي */
-    var gd = ctx.createLinearGradient(-h * 0.10, 0, h * 0.10, 0);
-    gd.addColorStop(0, '#8a5a12'); gd.addColorStop(.45, '#ffe9a0'); gd.addColorStop(1, '#a3701c');
+
+    /* ظل سفلي جوّه الوش */
     ctx.save();
-    shieldPath(ctx, w * 0.70, h * 0.80);
-    ctx.clip();
-    ctx.fillStyle = gd;
-    ctx.fillRect(-h * 0.075, -h * 0.36, h * 0.15, h * 0.90);
+    shieldPath(ctx, w * 0.90, h * 0.92); ctx.clip();
+    var dk = ctx.createLinearGradient(0, h * 0.10, 0, h * 0.52);
+    dk.addColorStop(0, 'rgba(6,12,18,0)');
+    dk.addColorStop(1, 'rgba(6,12,18,.42)');
+    ctx.fillStyle = dk; ctx.fillRect(-w, h * 0.10, w * 2, h * 0.5);
     ctx.restore();
-    /* لمعة أعلى الشمال */
-    ctx.save();
-    shieldPath(ctx, w * 0.62, h * 0.72);
-    ctx.clip();
+
+    /* القبة الذهبية في النص */
+    var br = h * 0.175, by = h * 0.02;
+    ctx.beginPath(); ctx.arc(0, by, br, 0, Math.PI * 2);
+    var bg = ctx.createRadialGradient(-br * 0.38, by - br * 0.42, br * 0.06, 0, by, br);
+    bg.addColorStop(0, '#fffdf0');
+    bg.addColorStop(.26, '#ffe58f');
+    bg.addColorStop(.55, '#eeb02f');
+    bg.addColorStop(.82, '#a86f0f');
+    bg.addColorStop(1, '#5f3c04');
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.strokeStyle = '#2b1a02'; ctx.lineWidth = ink * 0.66; ctx.stroke();
+    /* لمعة القبة */
     ctx.beginPath();
-    ctx.ellipse(-w * 0.16, -h * 0.20, w * 0.13, h * 0.11, -0.5, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,.85)';
-    ctx.fill();
+    ctx.ellipse(-br * 0.34, by - br * 0.42, br * 0.30, br * 0.20, -0.6, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
+
+    /* خط نور على الحرف الشمال */
+    ctx.save();
+    shieldPath(ctx, w * 0.985, h * 0.985);
+    var rl = ctx.createLinearGradient(-w / 2, -h * 0.38, 0, h * 0.10);
+    rl.addColorStop(0, 'rgba(255,255,255,.95)');
+    rl.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.strokeStyle = rl; ctx.lineWidth = Math.max(1.5, h * 0.034); ctx.stroke();
     ctx.restore();
     ctx.restore();
   }
 
   /* ---------------- الحالة ---------------- */
-  var st = { type: 'normal', name: '', showName: false, atk: '', def: '', level: '', attr: '', prop: 'Normal', race: '', effect: '', img: null, zoom: 1, panx: 0, pany: 0 };
+  var st = { type: 'normal', name: '', showName: false, atk: '', def: '', level: '', attr: '', prop: 'Normal', race: '', extra: '', effect: '', img: null, zoom: 1, panx: 0, pany: 0 };
   var cardCanvas = document.getElementById('card');
 
   function redraw() { render(cardCanvas, st, { placeholder: true }); }
@@ -1430,6 +1645,7 @@ button.ghost svg{width:17px;height:17px}
       document.getElementById('statsRow').classList.toggle('hide', !isMonster(t.key));
       buildSubtype();
       buildRace();
+      buildExtra();
       redraw();
     });
     typesEl.appendChild(b);
@@ -1770,6 +1986,7 @@ button.ghost svg{width:17px;height:17px}
           attr: isMonster(type) ? normAttr(row.attribute || row.attr || '') : '',
           prop: isMonster(type) ? 'Normal' : normProp(type, row.property || row.prop || ''),
           race: isMonster(type) ? normRace(row.race || row.type || '') : '',
+          extra: isMonster(type) ? normExtra(row.extra || row.subtype || '') : '',
           img: img, zoom: 1, panx: 0, pany: 0
         };
         render(off, s2, { placeholder: false });
@@ -1890,6 +2107,17 @@ button.ghost svg{width:17px;height:17px}
     'cyberse': 'Cyberse', 'سايبر': 'Cyberse'
   };
   /* نوع الوحش: بيقبل الإنجليزي والعربي، وأي قيمة غلط بترجع فاضية (من غير دايرة) */
+  var EXTRA_OPTS = [['', 'بدون'], ['Tuner', 'Tuner'], ['Spirit', 'Spirit'], ['Gemini', 'Gemini'],
+    ['Toon', 'Toon'], ['Union', 'Union'], ['Flip', 'Flip']];
+
+  function normExtra(v) {
+    v = String(v || '').trim();
+    if (!v) return '';
+    var low = v.toLowerCase();
+    for (var k in EXTRA_STYLE) if (k.toLowerCase() === low) return k;
+    return '';
+  }
+
   function normRace(v) {
     v = String(v || '').trim();
     if (!v) return '';
@@ -1933,6 +2161,21 @@ button.ghost svg{width:17px;height:17px}
   }
   raceEl.addEventListener('change', function () { st.race = raceEl.value; redraw(); });
 
+  var extraEl = document.getElementById('extra');
+  var extraField = document.getElementById('extraField');
+  function buildExtra() {
+    var on = isMonster(st.type);
+    if (extraField) extraField.classList.toggle('hide', !on);
+    extraEl.innerHTML = '';
+    EXTRA_OPTS.forEach(function (o) {
+      var el = document.createElement('option');
+      el.value = o[0]; el.textContent = o[1];
+      if (o[0] === st.extra) el.selected = true;
+      extraEl.appendChild(el);
+    });
+  }
+  extraEl.addEventListener('change', function () { st.extra = extraEl.value; redraw(); });
+
   /* ---------------- مساعدة ---------------- */
   var help = document.getElementById('help');
   document.getElementById('helpBtn').addEventListener('click', function () { help.hidden = false; });
@@ -1944,6 +2187,7 @@ button.ghost svg{width:17px;height:17px}
   document.getElementById('statsRow').classList.toggle('hide', !isMonster(st.type));
   buildSubtype();
   buildRace();                 /* القائمة تتعمر من أول ما الصفحة تفتح */
+  buildExtra();
   loadFrames().then(function () {
     redraw();
     if (document.fonts && document.fonts.ready) {
