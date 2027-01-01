@@ -494,7 +494,7 @@ button.ghost svg{width:17px;height:17px}
     ctx.restore();
 
     /* النجوم في الشريط الأصفر (بره نافذة الصورة) */
-    if (isMonster(st.type)) drawStars(ctx, m, st.level);
+    if (isMonster(st.type)) drawStars(ctx, m, st.level, st);
 
     /* ATK / DEF */
     if (isMonster(st.type) && m.boxes.length) {
@@ -506,8 +506,7 @@ button.ghost svg{width:17px;height:17px}
     drawTypeLine(ctx, st, m);
     drawEffectText(ctx, st, m);
 
-    /* أيقونة السمة (نور/ظلام/…) في الشريط الأصفر على اليمين */
-    if (isMonster(st.type) && st.attr) drawSub(ctx, st.attr, GEOM.attr);
+    /* أيقونة السمة (نور/ظلام/…) بقت على أقصى شمال سطر النوع — بترسم جوه drawTypeLine */
   }
 
   /* أيقونة السحر/الفخ (وخاصيتها لو مش Normal) — المجموعة كلها متمركزة على
@@ -834,18 +833,21 @@ button.ghost svg{width:17px;height:17px}
     var cy = (995 + ref[1]) / 2 + 14;  /* نزلة أكتر عن إطار الصورة */
     var edgeX = ref[2] - 10;
     if (mon) {
-      edgeX = (GEOM.attr.fx - GEOM.attr.fd / 2) * W - 16;
-      /* سطر النوع بيشيل تلات أيقونات: نوع إضافي (Tuner/Spirit/Gemini/Toon/Union/Flip)
-         على الشمال، وبعده نوع الوحش، وبعده دايرة السمة — كلهم بنفس الحجم
-         وبمسافة واحدة، وبيزحلقوا شمال سوا لما الأيقونة التالتة تظهر */
+      /* سطر النوع: دايرة السمة (DARK/…) على أقصى الشمال، ونوع الوحش على أقصى
+         اليمين، والنوع الإضافي (Tuner/Spirit/…) جنب نوع الوحش على شماله،
+         والنجوم في النص بينهم — كلهم بنفس الحجم ونفس الارتفاع */
       var gp = d * 0.22;
       var hasEx = !!(st.extra && EXTRA_STYLE[st.extra]);
-      var raceX = edgeX - d;
+      var attrX = ref[0] + 12;                 /* أول الشريط على الشمال */
+      var ai = st.attr ? subImgs[st.attr] : null;
+      if (ai && ai.complete && ai.naturalWidth) {
+        ctx.drawImage(ai, attrX, cy - d / 2, d, d);
+      }
+      var raceX = typeLineRightEdge() - d;     /* آخر الشريط على اليمين */
       var ri = raceImgs[st.race];
       if (ri && ri.complete && ri.naturalWidth) {
         ctx.drawImage(ri, raceX, cy - d / 2, d, d);
       }
-      /* الأيقونة التالتة بتزيد على شمال نوع الوحش — نوع الوحش والسمة مش بيتحركوا */
       if (hasEx) drawExtraIcon(ctx, raceX - gp - d, cy, d, st.extra);
     } else {
       var ii = iconImgs[st.type];
@@ -1066,20 +1068,30 @@ button.ghost svg{width:17px;height:17px}
   }
 
   /* النجوم: نجمة على قاعدة مجسمة + ×N، والترتيب من اليمين: سمة ← نجمة ← ×N ← نوع */
-  function drawStars(ctx, m, level) {
-    /* النجوم على أقصى شمال سطر النوع، نجمة لكل مستوى */
+  /* آخر الشريط على اليمين — متماثل مع أول الشريط على الشمال */
+  function typeLineRightEdge() { return W - (TL.mbox[0] + 12); }
+
+  function drawStars(ctx, m, level, st) {
+    /* النجوم متمركزة في نص الكارت بين أيقونة السمة (شمال) وأيقونات النوع (يمين) */
     var n = parseInt(level, 10);
     if (!n || n < 1) return;
     n = Math.min(12, n);
     var ref = TL.mbox;
     var cy = (995 + ref[1]) / 2 + 14;  /* نزلة أكتر عن إطار الصورة */
     var s = 64, gap = s * 0.14, step = s + gap;   /* مقاس النجمة على الكارت */
-    var left = ref[0] + 12;
-    /* آخر حد للنجوم: أول أيقونة في سطر النوع (وبتتحسب الأيقونة التالتة لو موجودة) */
-    var iconLeft = (GEOM.attr.fx - GEOM.attr.fd / 2) * W - 16 - TL.iconD;
-    if (st.extra && EXTRA_STYLE[st.extra]) iconLeft -= (TL.iconD + TL.iconD * 0.22);   /* يسار أيقونة النوع الإضافي */
-    var rightLimit = iconLeft - 22;
-    if (left + n * step > rightLimit) { step = (rightLimit - left) / n; s = step * 0.88; }
+    var d = TL.iconD;
+    var leftLimit = ref[0] + 12 + d + 22;        /* بعد دايرة السمة */
+    var groupLeft = typeLineRightEdge() - d;      /* بداية أيقونة نوع الوحش */
+    if (st && st.extra && EXTRA_STYLE[st.extra]) groupLeft -= (d + d * 0.22);
+    var rightLimit = groupLeft - 22;
+    var cx = W / 2;
+    var width = (n - 1) * step + s;
+    if (cx - width / 2 < leftLimit || cx + width / 2 > rightLimit) {
+      var half = Math.min(cx - leftLimit, rightLimit - cx);
+      step = (half * 2) / n; s = step * 0.88;
+      width = (n - 1) * step + s;
+    }
+    var left = cx - width / 2;
     for (var i = 0; i < n; i++) {
       var x = left + i * step;
       if (starImg.complete && starImg.naturalWidth) {
