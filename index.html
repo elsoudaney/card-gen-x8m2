@@ -966,6 +966,54 @@ button.ghost svg{width:17px;height:17px}
 
   /* نغطّي الصندوق المطبوع بلون الشريط، وبعدها نرسم الصندوق بالعرض الجديد من
      نفس بكسلات الإطار (رأس + وسط ممدود + رأس) عشان الستايل يفضل هو هو */
+  /* بكسلات الإطار مرة واحدة عشان نسحب منها ألوان الشريط */
+  function framePixels(img) {
+    if (img.__px) return img.__px;
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    var c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    var x = c.getContext('2d');
+    x.drawImage(img, 0, 0);
+    img.__px = { d: x.getImageData(0, 0, w, h).data, w: w, h: h };
+    return img.__px;
+  }
+
+  function barColor(px, x, y) {
+    var r = 0, g = 0, b = 0, n = 0;
+    for (var dy = -1; dy <= 1; dy++) {
+      for (var dx = -1; dx <= 1; dx++) {
+        var xx = Math.max(0, Math.min(px.w - 1, Math.round(x) + dx));
+        var yy = Math.max(0, Math.min(px.h - 1, Math.round(y) + dy));
+        var i = (yy * px.w + xx) * 4;
+        r += px.d[i]; g += px.d[i + 1]; b += px.d[i + 2]; n++;
+      }
+    }
+    return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
+  }
+
+  /* تغطية الجنب الفاضل من الصندوق المطبوع بلون الشريط نفسه:
+     لكل عمود بناخد لون الشريط فوق الصندوق وتحته وبنعمل بينهم تدرّج رأسي،
+     والحرف اللي على البرّه بيتلاشى تدريجيًا عشان مايبقاش فيه خط */
+  function patchBar(ctx, m, x0f, x1f, fy0, fy1, sx, sy, featherRight) {
+    var px = framePixels(m.img);
+    var y0 = fy0 * sy, hgt = (fy1 - fy0) * sy;
+    var total = Math.max(0.001, x1f - x0f);
+    var step = 0.5;
+    ctx.save();
+    for (var fx = x0f; fx < x1f; fx += step) {
+      var cT = barColor(px, fx + step / 2, fy0 - 7);
+      var cB = barColor(px, fx + step / 2, fy1 + 7);
+      var t = (fx - x0f) / total;                     /* 0 عند أول العمود، 1 عند آخره */
+      ctx.globalAlpha = 1;
+      var g = ctx.createLinearGradient(0, y0, 0, y0 + hgt);
+      g.addColorStop(0, 'rgb(' + cT[0] + ',' + cT[1] + ',' + cT[2] + ')');
+      g.addColorStop(1, 'rgb(' + cB[0] + ',' + cB[1] + ',' + cB[2] + ')');
+      ctx.fillStyle = g;
+      ctx.fillRect(fx * sx, y0, Math.max(1, sx * step * 1.05), hgt);
+    }
+    ctx.restore();
+  }
+
   function drawStatBox(ctx, m, sx, sy, orig, dst) {
     var fx0 = orig[0] / sx - STAT.mx, fy0 = orig[1] / sy - STAT.my0;
     var fx1 = orig[2] / sx + STAT.mx, fy1 = orig[3] / sy + STAT.my1;
@@ -977,8 +1025,8 @@ button.ghost svg{width:17px;height:17px}
           لون الشريط فوق الصندوق وتحته في نفس العمود وبنعمل بينهم تدرّج رأسي،
           فالتدرّج الأفقي (الفينييت) والتدرّج الرأسي بيفضلوا زي الأصل */
     var leftW = dst[0] - dx, rightW = (fx1 * sx) - dst[2];
-    if (leftW > 0.5) ctx.drawImage(m.img, fx0 - 3, fy0, 1, fh, dx, dy, leftW, dh);
-    if (rightW > 0.5) ctx.drawImage(m.img, fx1 + 3, fy0, 1, fh, dst[2], dy, rightW, dh);
+    if (leftW > 0.5) patchBar(ctx, m, fx0 - 1, dst[0] / sx, fy0, fy1, sx, sy, false);
+    if (rightW > 0.5) patchBar(ctx, m, dst[2] / sx, fx1 + 1, fy0, fy1, sx, sy, true);
     /* ٢) الصندوق الجديد بنفس ستايل الإطار (رأس + وسط ممدود + رأس) */
     var cap = STAT.cap, capD = cap * sx;
     var midD = (dst[2] - dst[0]) - capD * 2;
