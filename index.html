@@ -986,15 +986,29 @@ button.ghost svg{width:17px;height:17px}
       if (lines.length * lh <= maxH) break;
     }
     ctx.save();
-    ctx.font = '700 ' + size + 'px ' + stack;
     ctx.textAlign = en ? 'left' : 'right';
     ctx.textBaseline = 'alphabetic';
     ctx.direction = en ? 'ltr' : 'rtl';
     ctx.fillStyle = 'rgba(46,28,8,.95)';
     var x = en ? box[0] + padX : box[2] - padX;
     var y = box[1] + padY + size;
+    var LABELS = ['[REQUIREMENT] ', '[EFFECT] ', '[متطلبات] ', '[التأثير] '];
     for (var i = 0; i < lines.length; i++) {
-      ctx.fillText(lines[i], x, y + i * lh);
+      var ln = lines[i], yy = y + i * lh, lab = '';
+      for (var q = 0; q < LABELS.length; q++) {
+        if (ln.indexOf(LABELS[q]) === 0) { lab = LABELS[q]; break; }
+      }
+      if (!lab) {
+        ctx.font = '400 ' + size + 'px ' + stack;
+        ctx.fillText(ln, x, yy);
+        continue;
+      }
+      var body = ln.slice(lab.length);
+      ctx.font = '900 ' + size + 'px ' + stack;
+      var lw = ctx.measureText(lab).width;
+      ctx.fillText(lab, x, yy);
+      ctx.font = '400 ' + size + 'px ' + stack;
+      ctx.fillText(body, en ? x + lw : x - lw, yy);
     }
     ctx.restore();
   }
@@ -1744,8 +1758,8 @@ button.ghost svg{width:17px;height:17px}
     var req = en ? (r.reqEn || '') : (r.reqAr || '');
     var eff = en ? (r.effEn || '') : (r.effAr || '');
     var out = [];
-    if (req) out.push((en ? '[REQUIREMENT] ' : 'متطلبات: ') + req);
-    if (eff) out.push((en ? '[EFFECT] ' : 'التأثير: ') + eff);
+    if (req) out.push((en ? '[REQUIREMENT] ' : '[متطلبات] ') + req);
+    if (eff) out.push((en ? '[EFFECT] ' : '[التأثير] ') + eff);
     return out.join('\n');
   }
 
