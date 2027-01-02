@@ -565,11 +565,11 @@ button.ghost svg{width:17px;height:17px}
     if (!st.textless) withBlock(ctx, 'name', function () { drawName(ctx, art, aw, ah, st.showName ? st.name : ''); });
     ctx.restore();
 
-    /* النجوم في الشريط الأصفر (بره نافذة الصورة) */
-    withBlock(ctx, 'typerow', function () { if (isMonster(st.type)) drawStars(ctx, m, st.level, st); });
+    /* النجوم في الشريط الأصفر (بره نافذة الصورة) — مش في القالب الفاضي */
+    if (!st.blank) withBlock(ctx, 'typerow', function () { if (isMonster(st.type)) drawStars(ctx, m, st.level, st); });
 
     /* ATK / DEF */
-    if (isMonster(st.type) && m.boxes.length) {
+    if (!st.blank && isMonster(st.type) && m.boxes.length) {
       withBlock(ctx, 'stats', function () { drawStats(ctx, m, st); });
     }
 
