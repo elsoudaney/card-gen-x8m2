@@ -330,6 +330,14 @@ button.ghost svg{width:17px;height:17px}
           <input type="text" id="name" placeholder="اسم الكارت" autocomplete="off" spellcheck="false">
         </div>
 
+        <div class="field">
+          <label class="switch" for="textless">
+            <input type="checkbox" id="textless">
+            <span>كارت بدون نص (الاسم والتأثير للمحرّك)</span>
+          </label>
+          <pre id="boxOut" style="margin:8px 0 0;font-size:11px;line-height:1.55;color:#9fb0c8;white-space:pre-wrap;direction:ltr;text-align:left"></pre>
+        </div>
+
         <div class="field" id="effectRow">
           <label for="effect">نص التأثير</label>
           <textarea id="effect" rows="3" placeholder="نص تأثير الكارت" spellcheck="false"></textarea>
@@ -535,7 +543,7 @@ button.ghost svg{width:17px;height:17px}
     /* الاسم + النجوم جوه نافذة الصورة */
     ctx.save();
     ctx.beginPath(); ctx.rect(art[0], art[1], aw, ah); ctx.clip();
-    withBlock(ctx, 'name', function () { drawName(ctx, art, aw, ah, st.showName ? st.name : ''); });
+    if (!st.textless) withBlock(ctx, 'name', function () { drawName(ctx, art, aw, ah, st.showName ? st.name : ''); });
     ctx.restore();
 
     /* النجوم في الشريط الأصفر (بره نافذة الصورة) */
@@ -549,7 +557,7 @@ button.ghost svg{width:17px;height:17px}
     /* الشريط السفلي: سطر النوع + أيقونته، وبعده خانة النص */
     withBlock(ctx, 'textbox', function () { drawTextPanel(ctx, st, m); });
     withBlock(ctx, 'typerow', function () { drawTypeLine(ctx, st, m); });
-    withBlock(ctx, 'textbox', function () { drawEffectText(ctx, st, m); });
+    if (!st.textless) withBlock(ctx, 'textbox', function () { drawEffectText(ctx, st, m); });
 
     /* أيقونة السمة (نور/ظلام/…) بقت على أقصى شمال سطر النوع — بترسم جوه drawTypeLine */
   }
@@ -953,7 +961,11 @@ button.ghost svg{width:17px;height:17px}
     var size = 34, lines = [], lh = 0;
     for (; size >= 16; size -= 1) {
       ctx.font = '700 ' + size + 'px NaskhCard, serif';
-      lines = wrapArabic(ctx, txt, maxW);
+      lines = [];
+      String(txt).split('\n').forEach(function (par) {
+        var sub = wrapArabic(ctx, par, maxW);
+        if (sub.length) lines = lines.concat(sub);
+      });
       lh = size * 1.42;
       if (lines.length * lh <= maxH) break;
     }
@@ -1729,10 +1741,10 @@ button.ghost svg{width:17px;height:17px}
   }
 
   /* ---------------- الحالة ---------------- */
-  var st = { type: 'normal', name: '', showName: false, atk: '', def: '', level: '', attr: '', prop: 'Normal', race: '', extra: '', effect: '', img: null, zoom: 1, panx: 0, pany: 0 };
+  var st = { textless: false, type: 'normal', name: '', showName: false, atk: '', def: '', level: '', attr: '', prop: 'Normal', race: '', extra: '', effect: '', img: null, zoom: 1, panx: 0, pany: 0 };
   var cardCanvas = document.getElementById('card');
 
-  function redraw() { render(cardCanvas, st, { placeholder: true }); }
+  function redraw() { render(cardCanvas, st, { placeholder: true }); updateBoxOut(); }
 
   /* ---------------- أنواع الكروت ---------------- */
   var typesEl = document.getElementById('types');
@@ -1884,6 +1896,46 @@ button.ghost svg{width:17px;height:17px}
       redraw();
     });
   }
+
+  /* ---------- مواضع خانات النص كنِسَب (للمحرّك) ---------- */
+  function textBoxes(stt) {
+    var mm = metrics(stt.type);
+    var ar = mm.art.slice();
+    var fb2 = layBlock('frame');
+    if (fb2 && fb2.w && fb2.h) { ar = [fb2.x, fb2.y, fb2.x + fb2.w, fb2.y + fb2.h]; }
+    var aw2 = ar[2] - ar[0], ah2 = ar[3] - ar[1];
+    var S = Math.round(ah2 * 0.0792);
+    var pad2 = ah2 * 0.05;
+    var nameBox = [ar[0], ar[3] - pad2 - S * 1.16, ar[2], ar[3] - pad2];
+    var b2 = isMonster(stt.type) ? TL.mbox : TL.box;
+    var effBox = [b2[0] + 30, b2[1] + 26, b2[2] - 30, b2[3] - 26];
+    return { name: nameBox, effect: effBox };
+  }
+  function boxPct(b) {
+    return {
+      x: +(b[0] / W * 100).toFixed(2), y: +(b[1] / H * 100).toFixed(2),
+      w: +((b[2] - b[0]) / W * 100).toFixed(2), h: +((b[3] - b[1]) / H * 100).toFixed(2)
+    };
+  }
+  function cardBoxes(stt) {
+    var b = textBoxes(stt);
+    return { card: { w: W, h: H }, name: boxPct(b.name), effect: boxPct(b.effect),
+             namePx: b.name.map(function (v) { return Math.round(v); }),
+             effectPx: b.effect.map(function (v) { return Math.round(v); }) };
+  }
+  function updateBoxOut() {
+    var o = cardBoxes(st);
+    window.__CARD_BOXES = o;
+    var el = document.getElementById('boxOut');
+    if (el) el.textContent = 'name  x ' + o.name.x + '%  y ' + o.name.y + '%  w ' + o.name.w + '%  h ' + o.name.h + '%\n' +
+      'effect x ' + o.effect.x + '%  y ' + o.effect.y + '%  w ' + o.effect.w + '%  h ' + o.effect.h + '%';
+  }
+  window.cardBoxes = cardBoxes;
+  (function () {
+    var tl = document.getElementById('textless');
+    if (tl) tl.addEventListener('change', function () { st.textless = tl.checked; redraw(); });
+    updateBoxOut();
+  })();
 
   /* ---------------- تنزيل PNG ---------------- */
   function fileSafe(s) {
