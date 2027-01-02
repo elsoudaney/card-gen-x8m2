@@ -929,6 +929,7 @@ button.ghost svg{width:17px;height:17px}
     } else {
       var sheetLine = typeImgs[st.type + ':' + (st.prop || 'Normal')];
       var ii = iconImgs[st.type];
+      d = d * 1.1;                             /* أيقونة السحر/الفخ أكبر 10%، في نفس الركن */
       if (sheetLine && sheetLine.complete && sheetLine.naturalWidth) {
         ctx.drawImage(sheetLine, edgeX - d, cy - d / 2, d, d);
       } else if (ii && ii.complete && ii.naturalWidth) {
@@ -991,60 +992,37 @@ button.ghost svg{width:17px;height:17px}
   function drawName(ctx, art, aw, ah, name) {
     name = (name || '').trim();
     if (!name) return art[1] + ah * 0.06;
-    var maxW = aw * 0.86;
-    var size = Math.round(ah * 0.0792);   /* +50% على 0.0528 (كان ~55px، بقى ~83px) */
-    var lines = [name];
+    /* سطر واحد دايماً: الاسم الطويل بيتضغط أفقيّاً بدل ما يتقسم سطرين أو يصغر */
+    var box = textBoxes(st).name;
+    var maxW = (box[2] - box[0]) * 0.98;
+    var size = Math.round(ah * 0.0792);
+    ctx.save();
     ctx.font = '700 ' + size + 'px NaskhCard, serif';
-    if (ctx.measureText(name).width > maxW) {
-      var words = name.split(/\s+/), best = null;
-      for (var i = 1; i < words.length; i++) {
-        var a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
-        var mx = Math.max(ctx.measureText(a).width, ctx.measureText(b).width);
-        if (!best || mx < best.mx) best = { a: a, b: b, mx: mx };
-      }
-      if (best) {
-        lines = [best.a, best.b];
-        if (best.mx > maxW) size = Math.max(12, Math.floor(size * maxW / best.mx));
-      }
-    }
-    /* ما يتعداش العرض المتاح حتى لو الاسم كلمة واحدة طويلة */
-    ctx.font = '700 ' + size + 'px NaskhCard, serif';
-    var widest = 0;
-    lines.forEach(function (ln) { widest = Math.max(widest, ctx.measureText(ln).width); });
-    if (widest > maxW) size = Math.max(12, Math.floor(size * maxW / widest));
-    /* وما يتعداش المساحة الرأسية المتاحة فوق حرف الصورة */
-    var maxH = ah * 0.30;
-    var need = (lines.length - 1) * size * 1.16 + size;
-    if (need > maxH) size = Math.max(12, Math.floor(size * maxH / need));
-    var lh = size * 1.16;
-    var artBottom = art[1] + ah;
-    var pad = ah * 0.05;
-    var lastBase = artBottom - pad;
-    var firstBase = lastBase - (lines.length - 1) * lh;
-
-    /* ستارة خفيفة فوق الاسم من تحت عشان يبان على أي صورة */
-    var sh = Math.min(ah * 0.42, (artBottom - firstBase) + size * 1.1);
-    var g = ctx.createLinearGradient(0, artBottom, 0, artBottom - sh);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.direction = 'rtl';
+    ctx.lineJoin = 'round';
+    var wid = ctx.measureText(name).width;
+    var k = (wid > maxW && wid > 0) ? maxW / wid : 1;   /* ضغط أفقي فقط، الطول ثابت */
+    var cx = (box[0] + box[2]) / 2;
+    var base = box[3] - size * 0.14;
+    /* ستارة خفيفة تحت الاسم عشان يبان على أي صورة */
+    var sh = Math.min(ah * 0.42, size * 2.1);
+    var g = ctx.createLinearGradient(0, box[3], 0, box[3] - sh);
     g.addColorStop(0, 'rgba(8,6,2,.78)');
     g.addColorStop(0.55, 'rgba(8,6,2,.40)');
     g.addColorStop(1, 'rgba(8,6,2,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(art[0], artBottom - sh, aw, sh);
-
-    ctx.font = '700 ' + size + 'px NaskhCard, serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    ctx.lineJoin = 'round';
-    var cx = art[0] + aw / 2;
-    lines.forEach(function (ln, i) {
-      var yy = firstBase + i * lh;
-      ctx.strokeStyle = 'rgba(0,0,0,.92)';
-      ctx.lineWidth = Math.max(4, size * 0.15);
-      ctx.strokeText(ln, cx, yy);
-      ctx.fillStyle = '#fdf3d8';
-      ctx.fillText(ln, cx, yy);
-    });
-    return firstBase + size * 0.30;
+    ctx.fillRect(art[0], box[3] - sh, aw, sh);
+    ctx.translate(cx, base);
+    ctx.scale(k, 1);
+    ctx.strokeStyle = 'rgba(0,0,0,.92)';
+    ctx.lineWidth = Math.max(4, size * 0.15) / k;
+    ctx.strokeText(name, 0, 0);
+    ctx.fillStyle = '#fdf3d8';
+    ctx.fillText(name, 0, 0);
+    ctx.restore();
+    return box[3];
   }
 
   function starPath(ctx, cx, cy, r) {
@@ -1915,9 +1893,12 @@ button.ghost svg{width:17px;height:17px}
     var aw2 = ar[2] - ar[0], ah2 = ar[3] - ar[1];
     var S = Math.round(ah2 * 0.0792);
     var pad2 = ah2 * 0.05;
-    var nameBox = [ar[0], ar[3] - pad2 - S * 1.16, ar[2], ar[3] - pad2];
+    /* خانة الاسم: نازلة 3% من ارتفاع الكارت */
+    var nameBox = [ar[0], ar[3] - pad2 - S * 1.16 + H * 0.03, ar[2], ar[3] - pad2 + H * 0.03];
     var b2 = isMonster(stt.type) ? TL.mbox : TL.box;
-    var effBox = [b2[0] + 30, b2[1] + 26, b2[2] - 30, b2[3] - 26];
+    /* خانة التأثير: مكبّرة 1% من كل ناحية (1% شمال/يمين من العرض، 1% فوق/تحت من الارتفاع) */
+    var ex = W * 0.01, ey = H * 0.01;
+    var effBox = [b2[0] + 30 - ex, b2[1] + 26 - ey, b2[2] - 30 + ex, b2[3] - 26 + ey];
     return { name: nameBox, effect: effBox };
   }
   function boxPct(b) {
